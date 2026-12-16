@@ -19,7 +19,7 @@ def memory_line(stamp, private, working, available, headroom, extras=True):
         if extras else ""
     )
     return (
-        f"{stamp} DEBUG larp_gpu::copystat: memory: {private} MB private "
+        f"{stamp} DEBUG fervor_gpu::copystat: memory: {private} MB private "
         f"({working} MB of it in memory; the PC has {available} MB free and "
         f"{headroom} MB left to commit){suffix}"
     )
@@ -202,7 +202,7 @@ class MemoryReportTests(unittest.TestCase):
             root = Path(folder)
             log = root / "play.log"
             log.write_text(
-                "2026-01-01T00:00:00Z INFO larp_gpu::shadow: memory: process 120 MB "
+                "2026-01-01T00:00:00Z INFO fervor_gpu::shadow: memory: process 120 MB "
                 "private and resident; host copies of title memory 2 alive 10 MB\n",
                 encoding="utf-8",
             )
@@ -213,7 +213,7 @@ class MemoryReportTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 2)
             self.assertIn("diagnostics build", result.stderr)
-            self.assertIn("larp_gpu::copystat at DEBUG", result.stderr)
+            self.assertIn("fervor_gpu::copystat at DEBUG", result.stderr)
             self.assertEqual(list(root.iterdir()), [log])
 
 

@@ -1,6 +1,5 @@
 //! Engine builds: which one is installed, the ones kept in `_builds\`,
-//! switching between them, installing the newest release from GitHub, and
-//! moving the older package's files out of the way.
+//! switching between them, and installing the newest release from GitHub.
 
 use crate::launch::{ENGINE_EXE, hidden};
 use sha2::{Digest, Sha256};
@@ -26,10 +25,7 @@ impl Build {
     }
 
     fn engine(&self) -> Option<PathBuf> {
-        [ENGINE_EXE, "larp.exe"]
-            .into_iter()
-            .map(|n| self.dir.join("bin").join(n))
-            .find(|p| p.is_file())
+        Some(self.dir.join("bin").join(ENGINE_EXE)).filter(|p| p.is_file())
     }
 }
 
@@ -53,9 +49,7 @@ pub fn sha256_of(path: &Path) -> io::Result<String> {
 }
 
 fn stated_sha(dir: &Path) -> Option<String> {
-    ["fervor-engine.exe.sha256", "larp.exe.sha256"]
-        .into_iter()
-        .find_map(|n| fs::read_to_string(dir.join(n)).ok())
+    fs::read_to_string(dir.join("fervor-engine.exe.sha256")).ok()
         .and_then(|t| {
             t.split_whitespace()
                 .next()
@@ -293,107 +287,6 @@ pub fn download(
         });
     }
     Ok(out)
-}
-
-/// Files of the LarpCity package Fervor started from, which the launcher
-/// replaces. Paths are relative to the Fervor folder.
-const OLDER_FILES: [&str; 17] = [
-    "series-s.cmd",
-    "series-x.cmd",
-    "configure.cmd",
-    "update-from-old-folder.cmd",
-    "use-normal-build.cmd",
-    "use-profiling-build.cmd",
-    "BUILD.txt",
-    "FRAME-GENERATION.md",
-    "user.example.env",
-    "user.example.ps1",
-    "2b-Optional-Defender-Exclusion-RunAsAdmin.bat",
-    "options.ini",
-    "user.env",
-    "bin/launch.ps1",
-    "bin/configure.ps1",
-    "bin/update-from-old-folder.ps1",
-    "bin/larp.exe",
-];
-
-pub fn older_files(root: &Path) -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = OLDER_FILES
-        .iter()
-        .map(|f| root.join(f))
-        .filter(|p| p.is_file())
-        .collect();
-    // The older package's README (Fervor's own names Fervor first).
-    let readme = root.join("README.txt");
-    if fs::read_to_string(&readme).is_ok_and(|t| !t.trim_start().starts_with("Fervor")) {
-        out.push(readme);
-    }
-    // Builds unpacked with the older engine name.
-    for build in local(root) {
-        if build.dir.join("bin").join("larp.exe").is_file() {
-            out.push(build.dir);
-        }
-    }
-    out
-}
-
-/// Moves the older package's files into `_old\` (nothing is deleted).
-/// Variables in `user.env` the launcher has no control for are kept in
-/// `extra.env`. The engine must already be in place as `fervor-engine.exe`,
-/// and the settings saved to `fervor.ini`.
-pub fn tidy(root: &Path) -> Result<usize, String> {
-    if !root.join("bin").join(ENGINE_EXE).is_file() {
-        return Err("Install a Fervor build first.".to_owned());
-    }
-    if !root.join("fervor.ini").is_file() {
-        return Err("Save the settings first.".to_owned());
-    }
-    let user_env = crate::config::read_or_empty(&root.join("user.env")).unwrap_or_default();
-    let managed = [
-        "LARP_PERF_OVERLAY",
-        "LARP_UPSCALER_SCALE",
-        "LARP_RESOLUTION",
-        "LARP_CORES",
-        "LARP_HDR",
-    ];
-    let extra: Vec<&str> = user_env
-        .lines()
-        .filter(|l| {
-            let t = l.trim();
-            !t.is_empty() && !t.starts_with('#') && !t.starts_with(';')
-        })
-        .filter(|l| {
-            !managed
-                .iter()
-                .any(|m| l.trim().to_ascii_uppercase().starts_with(&format!("{m}=")))
-        })
-        .collect();
-    if !extra.is_empty() && !root.join("extra.env").exists() {
-        let text = format!(
-            "# Extra engine variables, set after the launcher's settings. NAME=value a line.\r\n{}\r\n",
-            extra.join("\r\n")
-        );
-        fs::write(root.join("extra.env"), text).map_err(|e| e.to_string())?;
-    }
-    let old = root.join("_old");
-    let mut moved = 0;
-    for path in older_files(root) {
-        let rel = path.strip_prefix(root).unwrap_or(&path);
-        let target = old.join(rel);
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        if target.exists() {
-            let _ = if target.is_dir() {
-                fs::remove_dir_all(&target)
-            } else {
-                fs::remove_file(&target)
-            };
-        }
-        fs::rename(&path, &target).map_err(|e| format!("moving {}: {e}", rel.display()))?;
-        moved += 1;
-    }
-    Ok(moved)
 }
 
 #[cfg(test)]

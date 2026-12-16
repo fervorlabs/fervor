@@ -1,6 +1,6 @@
 # Shader replacement audit
 
-Compare two extracted LARP shader-replacement directories and optionally their play logs. The tool is read-only and uses only the Python standard library. It requires Python 3.9 or newer on Windows or Linux; no third-party packages are needed.
+Compare two extracted FERVOR shader-replacement directories and optionally their play logs. The tool is read-only and uses only the Python standard library. It requires Python 3.9 or newer on Windows or Linux; no third-party packages are needed.
 
 Example PowerShell invocation:
 

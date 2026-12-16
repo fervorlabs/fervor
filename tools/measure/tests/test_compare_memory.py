@@ -119,7 +119,7 @@ class CompareMemoryTests(unittest.TestCase):
         )
 
     def test_loader_rejects_wrong_schema_non_finite_and_negative_metrics(self):
-        with tempfile.TemporaryDirectory(prefix="larp-compare-memory-") as directory:
+        with tempfile.TemporaryDirectory(prefix="fervor-compare-memory-") as directory:
             path = Path(directory) / "summary.json"
             for data, message in (
                 ({"schema": "other"}, "expected"),
@@ -131,7 +131,7 @@ class CompareMemoryTests(unittest.TestCase):
                     cm.load_summary(path)
 
     def test_cli_markdown_and_json_outputs(self):
-        with tempfile.TemporaryDirectory(prefix="larp-compare-memory-") as directory:
+        with tempfile.TemporaryDirectory(prefix="fervor-compare-memory-") as directory:
             before = Path(directory) / "before.json"
             after = Path(directory) / "after.json"
             before.write_text(
@@ -168,7 +168,7 @@ class CompareMemoryTests(unittest.TestCase):
             with redirect_stdout(output):
                 self.assertEqual(cm.main([str(before), str(after), "--json"]), 0)
             report = json.loads(output.getvalue())
-            self.assertEqual(report["schema"], "larp-memory-comparison@1")
+            self.assertEqual(report["schema"], "fervor-memory-comparison@1")
             self.assertEqual(report["metrics"][1]["assessment"], "better")
 
 

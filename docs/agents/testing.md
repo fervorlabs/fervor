@@ -47,7 +47,7 @@ Rust test libraries may be added as dev-dependencies where they fit: property te
 
 ## Tests that need hardware skip, never abort
 
-A test that needs a GPU skips with a log line when there is no device, or a software adapter, or a device larp's startup checks refuse; it doesn't fail. Code it drives must not panic through an `extern "system"` frame (a hook or a fence callback): that aborts the whole test binary, with no `test result:` line and every later test lost.
+A test that needs a GPU skips with a log line when there is no device, or a software adapter, or a device fervor's startup checks refuse; it doesn't fail. Code it drives must not panic through an `extern "system"` frame (a hook or a fence callback): that aborts the whole test binary, with no `test result:` line and every later test lost.
 
 Accepted: `let Some(host) = host_if_initialized() else { return };` with a message saying why.
 
@@ -57,7 +57,7 @@ Rejected: an `.expect("a GPU")` inside a callback the test installs, run on a ma
 
 - Every negative test has a positive control: the values differ per source, with decoys the code must ignore, so the test can't pass by finding nothing.
 - Test what a consumer sees, not only the producer: run each case a producer can emit through the consumer.
-- Don't change production behaviour to ease a test. Extract a pure function, or split a thin shell that reads the environment or the OS from a pure core and test the core: `larp_core::switch::on` reads the variable and `value_on` decides.
+- Don't change production behaviour to ease a test. Extract a pure function, or split a thin shell that reads the environment or the OS from a pure core and test the core: `fervor_core::switch::on` reads the variable and `value_on` decides.
 - Assert helpers print a hint on failure (not a partial pattern bind), and an error test asserts a fragment of the message, not its whole rendered text.
 
 Accepted: a test that a parser reads key `a` and ignores decoy key `b`, with different values for each.

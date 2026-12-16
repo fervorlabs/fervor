@@ -48,9 +48,9 @@ run_case() {
 
   actual="$(
     export HOME="$WORK/home"
-    unset XDG_CONFIG_HOME LARP_HOME LARP_LINUX_DATA LARP_LINUX_CACHE
+    unset XDG_CONFIG_HOME FERVOR_HOME FERVOR_LINUX_DATA FERVOR_LINUX_CACHE
     unset WINEPREFIX PROTONPATH GAMEID VKD3D_CONFIG RADV_EXPERIMENTAL
-    export LARP_LINUX_CONFIG="$config"
+    export FERVOR_LINUX_CONFIG="$config"
     export WINEPREFIX="$WORK/env-prefix"
     case "$env_proton" in
       __UNSET__) ;;
@@ -59,7 +59,7 @@ run_case() {
     esac
     # shellcheck source=/dev/null
     source "$COMMON_SH"
-    larp_load_dirs
+    fervor_load_dirs
     proton="${PROTONPATH-<unset>}"
     [[ -v PROTONPATH && -z "$PROTONPATH" ]] && proton="<empty>"
     printf '%s|%s\n' "$proton" "$WINEPREFIX"

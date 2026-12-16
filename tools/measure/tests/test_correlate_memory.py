@@ -49,8 +49,8 @@ class MemoryCorrelationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "perfmon.csv"
             path.write_text(
-                '"Timestamp","\\\\Process(larp)\\\\Private Bytes",'
-                '"\\\\Process(larp)\\\\Working Set - Private",'
+                '"Timestamp","\\\\Process(fervor)\\\\Private Bytes",'
+                '"\\\\Process(fervor)\\\\Working Set - Private",'
                 '"\\\\Memory\\\\Committed Bytes","\\\\Memory\\\\Commit Limit"\n'
                 '"2026-12-07 22:00:00","1048576","524288","8388608","16777216"\n',
                 encoding="utf-8",
@@ -115,7 +115,7 @@ class MemoryCorrelationTests(unittest.TestCase):
             0.5,
         )
         decoded = json.loads(json.dumps(report, allow_nan=False))
-        self.assertEqual(decoded["schema"], "larp-memory-correlation@1")
+        self.assertEqual(decoded["schema"], "fervor-memory-correlation@1")
         self.assertEqual(decoded["window_seconds"], 0.5)
         self.assertEqual(decoded["events"][0]["sample_delta_ms"], 0.0)
 
@@ -127,7 +127,7 @@ class MemoryCorrelationTests(unittest.TestCase):
                 '"(PDH-CSV 4.0) (Belarus Standard Time)(-180)",'
                 '"\\\\WIN\\Memory\\Committed Bytes",'
                 '"\\\\WIN\\Memory\\Commit Limit",'
-                '"\\\\WIN\\Process(larp)\\Private Bytes",'
+                '"\\\\WIN\\Process(fervor)\\Private Bytes",'
                 '"\\\\WIN\\Memory\\Pages Input/sec",'
                 '"\\\\WIN\\Paging File(_Total)\\% Usage"\n'
                 '"12/08/2026 01:52:03.489","29423767552","119991791616",'
@@ -172,7 +172,7 @@ class PdhMetricMatchingTests(unittest.TestCase):
     ):
         header = (
             '"(PDH-CSV 4.0) (UTC)(0)",'
-            '"\\\\PC\\Process(larp)\\Private Bytes",'
+            '"\\\\PC\\Process(fervor)\\Private Bytes",'
             '"\\\\PC\\Process(other)\\Private Bytes"\n'
         )
         row = '"12/11/2026 10:49:02.059","1048576","2097152"\n'

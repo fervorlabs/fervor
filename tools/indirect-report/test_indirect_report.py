@@ -9,7 +9,7 @@ from pathlib import Path
 from indirect_report import collect_records, decode_one, main, parse_bytes_file
 
 
-SAME_CAPTURE = """draw bytes (LARP_DUMP_DRAW_BYTES)
+SAME_CAPTURE = """draw bytes (FERVOR_DUMP_DRAW_BYTES)
 op 121 stage f22a76fcb967ee59
   indirect arguments 0x1234 12 bytes (kind 2, 1 record(s) of 12 bytes, as the execution reads them) host upload: same
     both  00000002 00000003 00000004
@@ -56,7 +56,7 @@ TITLE_UNREADABLE_CAPTURE = """op 127 stage f22a76fcb967ee59
     host  00000002 00000003 00000004
 """
 
-NO_INDIRECT_CAPTURE = """draw bytes (LARP_DUMP_DRAW_BYTES)
+NO_INDIRECT_CAPTURE = """draw bytes (FERVOR_DUMP_DRAW_BYTES)
 op 128 stage f22a76fcb967ee59
   dispatch 2 groups (2, 3, 4)
 """

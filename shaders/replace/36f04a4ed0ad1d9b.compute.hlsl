@@ -18,7 +18,7 @@
 // descriptor at byte b of the table whose list offset is user-data dword d. Its shift (t253, shift_<d>_<b>), its
 // heap index (hslot_<d>_<b>) and each handle made from it (raw_, buf_, rwbuf_, rwtex_, tex_) are made the same
 // way and used again where the reads were. 30 reads of the lists became 15, 22 reads of these slots'
-// shifts 7. The lists do not change within a dispatch (larp-gpu draw.rs, table_lists).
+// shifts 7. The lists do not change within a dispatch (fervor-gpu draw.rs, table_lists).
 // Lanes: nothing changed. Stays: the translation's first-lane read of the thread index, which it adds to the lane
 // to make the console's v0 (a thread id). The console's other first-lane reads pick descriptors in waterfall loops,
 // which this file reads per lane.
@@ -40,7 +40,7 @@
 // cos give other values; the NaN tests before each trace, the trace's guard (the ray's components come from title
 // memory and are not shown ordered); the conversion to half before a store, float16_t(), which rounds as the console's
 // v_cvt_f16_f32 at 0x43dc does (round to nearest even, set at 0x43d4) for every input but a NaN (the host gives one NaN for all).
-// Bounds, by kind of access (the translation's, larp-shader emit/shader.rs heap_handle, op; emit/lower.rs heap_slot):
+// Bounds, by kind of access (the translation's, fervor-shader emit/shader.rs heap_handle, op; emit/lower.rs heap_slot):
 // - the reads of the table lists (t252) at ((ud + K) >> 5) << 2: no bound, below 2^29 by their arithmetic (15);
 // - buffer offsets the listing bounds: their clamp (2^31 - 64) gone, and the translation's test that the offset
 //   plus the view's shift (a dword of t253, the layer's 0, 4, 8 or 12: emit/shader.rs SLOT_SHIFTS) wraps gone
@@ -772,7 +772,7 @@ void comp_main()
                                     if (_801)
                                     {
                                         uint _821 = _770.CommittedStatus();
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                                         float _823 = _770.CommittedRayT();
                                         bool _824 = _770.CommittedTriangleFrontFace();
                                         float2 _826 = _770.CommittedTriangleBarycentrics();
@@ -781,7 +781,7 @@ void comp_main()
                                         uint _831 = _770.CommittedInstanceIndex();
                                         uint _832 = _770.CommittedGeometryIndex();
                                         uint _834 = _770.CommittedPrimitiveIndex();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                                         float _823 = 0.0f;
                                         bool _824 = false;
                                         float2 _826 = float2(0.0f, 0.0f);
@@ -801,7 +801,7 @@ void comp_main()
                                             _832 = _770.CommittedGeometryIndex();
                                             _834 = _770.CommittedPrimitiveIndex();
                                         }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                                         _835 = _821 == 1u;
                                         _836 = _823;
                                         _837 = _824;
@@ -1710,7 +1710,7 @@ void comp_main()
                                         if (_1268)
                                         {
                                             uint _1295 = _1237.CommittedStatus();
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                                             float _1297 = _1237.CommittedRayT();
                                             bool _1298 = _1237.CommittedTriangleFrontFace();
                                             float2 _1299 = _1237.CommittedTriangleBarycentrics();
@@ -1719,7 +1719,7 @@ void comp_main()
                                             uint _1304 = _1237.CommittedInstanceIndex();
                                             uint _1305 = _1237.CommittedGeometryIndex();
                                             uint _1307 = _1237.CommittedPrimitiveIndex();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                                             float _1297 = 0.0f;
                                             bool _1298 = false;
                                             float2 _1299 = float2(0.0f, 0.0f);
@@ -1739,7 +1739,7 @@ void comp_main()
                                                 _1305 = _1237.CommittedGeometryIndex();
                                                 _1307 = _1237.CommittedPrimitiveIndex();
                                             }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                                             _1308 = _1295 == 1u;
                                             _1309 = _1297;
                                             _1310 = _1298;
@@ -2021,7 +2021,7 @@ void comp_main()
                                                     if (_1391)
                                                     {
                                                         uint _1408 = _1372.CommittedStatus();
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                                                         float _1410 = _1372.CommittedRayT();
                                                         bool _1411 = _1372.CommittedTriangleFrontFace();
                                                         float2 _1412 = _1372.CommittedTriangleBarycentrics();
@@ -2030,7 +2030,7 @@ void comp_main()
                                                         uint _1417 = _1372.CommittedInstanceIndex();
                                                         uint _1418 = _1372.CommittedGeometryIndex();
                                                         uint _1420 = _1372.CommittedPrimitiveIndex();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                                                         float _1410 = 0.0f;
                                                         bool _1411 = false;
                                                         float2 _1412 = float2(0.0f, 0.0f);
@@ -2050,7 +2050,7 @@ void comp_main()
                                                             _1418 = _1372.CommittedGeometryIndex();
                                                             _1420 = _1372.CommittedPrimitiveIndex();
                                                         }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                                                         _1421 = _1408 == 1u;
                                                         _1422 = _1410;
                                                         _1423 = _1411;
@@ -3128,15 +3128,15 @@ void comp_main()
                                 if (_3050)
                                 {
                                     uint _3064 = _3034.CommittedStatus();
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                                     float _3066 = _3034.CommittedRayT();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                                     float _3066 = 0.0f;
                                     [branch] if (_3064 == 1u)
                                     {
                                         _3066 = _3034.CommittedRayT();
                                     }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                                     _3067 = _3064 == 1u;
                                     _3068 = _3066;
                                 }

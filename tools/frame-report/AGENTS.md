@@ -1,11 +1,11 @@
 # Frame timing validation
 
-- Use `frame_report.py` to analyze a captured LARP log. Use `route_bench.py`
+- Use `frame_report.py` to analyze a captured FERVOR log. Use `route_bench.py`
   for repeated baseline and candidate runs when a POSIX launcher can restore
   a snapshot and emit a timestamped scene marker. See [the README](README.md)
   for the configuration and launcher contract.
 - Keep private launchers, inputs, snapshots, binaries, runtime state, logs,
-  captures, and reports outside checkouts marked with `.larp-root`. Use
+  captures, and reports outside checkouts marked with `.fervor-root`. Use
   generated log fixtures for tests.
 - Restore the same save, settings, and cache seed before each run. Match the
   camera path and settle time, confirm the intended scene was rendered, and

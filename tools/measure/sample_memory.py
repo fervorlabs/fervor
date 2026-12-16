@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sample Windows process and system memory pressure during a larp run.
+"""Sample Windows process and system memory pressure during a fervor run.
 
 The CSV is intended to be captured beside a tools/measure PresentMon run.
 It records process private bytes, total and private working-set bytes,
@@ -424,7 +424,7 @@ def capture(
         pdh_counters_available = list(sampler.pdh_counters_available)
 
     summary = {
-        "schema": "larp-memory-pressure@1",
+        "schema": "fervor-memory-pressure@1",
         "pid": pid,
         "started_utc": started,
         "duration_sec_requested": duration_sec,
@@ -443,10 +443,10 @@ def capture(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Sample target-process memory and system commit/page-in pressure while a larp run is active."
+        description="Sample target-process memory and system commit/page-in pressure while a fervor run is active."
     )
     parser.add_argument(
-        "--pid", required=True, type=int, help="PID of the running larp.exe process"
+        "--pid", required=True, type=int, help="PID of the running fervor-engine.exe process"
     )
     parser.add_argument(
         "--duration-sec",

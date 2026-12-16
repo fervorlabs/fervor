@@ -1,8 +1,8 @@
 name: Fervor release build
 
-# Builds larp.exe for x86-64-v3 (AVX2) CPUs and compiles the replacement
+# Builds fervor-engine.exe for x86-64-v3 (AVX2) CPUs and compiles the replacement
 # shaders, then uploads them with packaging/user.env as one artifact to drop
-# into an existing Larp folder.
+# into an existing Fervor folder.
 #   release: the `fervor` profile (fat LTO, one codegen unit), to play.
 #   tracy:   the `tracy` profile with Tracy zones, to measure with
 #            tools/fervor/profile.cmd. Slower; not for playing. Built only
@@ -63,7 +63,7 @@ jobs:
           if [ -n "${RELEASE_TAG}" ]; then name="${RELEASE_TAG}"; else name="fervor-$(git rev-parse --short=8 HEAD)"; fi
           if [ "${{ matrix.variant }}" = tracy ]; then name="${name/fervor/fervor-tracy}"; fi
           # The engine's window title shows "Fervor <this>".
-          echo "LARP_BUILD=${name#fervor-}" >> "$GITHUB_ENV"
+          echo "FERVOR_BUILD=${name#fervor-}" >> "$GITHUB_ENV"
           echo "FERVOR_NAME=$name" >> "$GITHUB_ENV"
 
       - name: Install the pinned Rust toolchain (rust-toolchain.toml)
@@ -71,7 +71,7 @@ jobs:
 
       # PGO_FLAGS and PGO_FEATURES go to the engine's build only (the
       # release variant): `train` instruments it and adds the writer that
-      # saves its counts during play (apps/larp/src/pgo.rs); `use` builds it
+      # saves its counts during play (apps/engine/src/pgo.rs); `use` builds it
       # with the profile merged from the fervor-pgo branch's fervor.proftext,
       # which `llvm-profdata merge --text` makes from the training runs.
       - name: Profile-guided optimization
@@ -99,7 +99,7 @@ jobs:
       - name: Build the engine
         env:
           RUSTFLAGS: -C target-cpu=x86-64-v3 ${{ env.PGO_FLAGS }}
-        run: cargo build --locked --profile ${{ matrix.profile }} -p larp ${{ matrix.features }} ${{ env.PGO_FEATURES }}
+        run: cargo build --locked --profile ${{ matrix.profile }} -p fervor-engine ${{ matrix.features }} ${{ env.PGO_FEATURES }}
 
       - name: Build the launcher
         if: matrix.variant == 'release'
@@ -111,14 +111,14 @@ jobs:
 
       - name: Test the console instruction translation
         if: matrix.variant == 'release'
-        run: cargo test --locked -p larp-loader --lib console_insn
+        run: cargo test --locked -p fervor-loader --lib console_insn
 
       - name: Package
         shell: pwsh
         run: |
           $out = Join-Path $env:RUNNER_TEMP $env:FERVOR_NAME
           New-Item -ItemType Directory -Force (Join-Path $out 'bin'), (Join-Path $out 'tools') | Out-Null
-          Copy-Item "target\${{ matrix.profile }}\larp.exe" (Join-Path $out 'bin\fervor-engine.exe')
+          Copy-Item "target\${{ matrix.profile }}\fervor-engine.exe" (Join-Path $out 'bin\fervor-engine.exe')
           Copy-Item -Recurse target\shader-replace (Join-Path $out 'bin\shader-replace')
           if ('${{ matrix.variant }}' -eq 'release') { Copy-Item target\fervor\fervor.exe (Join-Path $out 'Fervor.exe') }
           Copy-Item tools\fervor\Profile-Fervor.ps1, tools\fervor\profile.cmd (Join-Path $out 'tools')
@@ -131,7 +131,7 @@ jobs:
       # Direct3D 12 Agility SDK (bin\D3D12, the engine's D3D12SDKPath), NVIDIA
       # DLSS super resolution, ray reconstruction and frame generation
       # (bin\dlss), and the Visual C++ runtime. Each download is checked
-      # against a pinned SHA-256 (the same files LarpCity v1.3.1 ships).
+      # against a pinned SHA-256 (the same files the upstream v1.3.1 release shipped).
       # Fervor is for NVIDIA cards, so AMD FSR is not included.
       - name: Add the runtimes
         shell: pwsh

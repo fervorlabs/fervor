@@ -16,7 +16,7 @@ def json_file(path, value):
 
 def external_path(path):
     path = path.resolve()
-    if any((parent / ".larp-root").is_file() for parent in (path, *path.parents)):
+    if any((parent / ".fervor-root").is_file() for parent in (path, *path.parents)):
         raise ValueError("runtime inputs and outputs must be outside the source tree")
     return path
 

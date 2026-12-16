@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two extracted LARP shader-replacement packages without modifying them."""
+"""Compare two extracted FERVOR shader-replacement packages without modifying them."""
 
 from __future__ import annotations
 

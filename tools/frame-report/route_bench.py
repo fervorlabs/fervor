@@ -160,7 +160,7 @@ def run_trial(command, scene, binary, folder):
     args = [substitute(arg, values) for arg in command + scene.get("args", [])]
     env = os.environ.copy()
     if "input_script" in scene:
-        env["LARP_INPUT_SCRIPT"] = scene["input_script"]
+        env["FERVOR_INPUT_SCRIPT"] = scene["input_script"]
     with (folder / "launcher.log").open("wb") as launcher, log.open("xb") as output:
         # A direct invocation can write the log on stdout. An adapter may use
         # {log} instead, leaving its own stdout and stderr in launcher.log.

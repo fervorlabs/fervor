@@ -8,7 +8,7 @@ The end-user control must be a persisted F10 setting with an explicit Off/On sta
 
 ## Verified public SDK surface
 
-The ABI groundwork in `crates/larp-gpu/src/slfg/abi.rs` is checked against NVIDIA Streamline **v2.14.16**, peeled commit `625db07d4bca5abc67d781c42af7e7fb0761f1b6`:
+The ABI groundwork in `crates/fervor-gpu/src/slfg/abi.rs` is checked against NVIDIA Streamline **v2.14.16**, peeled commit `625db07d4bca5abc67d781c42af7e7fb0761f1b6`:
 
 - `include/sl_core_types.h`: `kFeatureLatewarp == 6`.
 - `include/sl_reflex.h`: `ReflexCameraData` and `ReflexPredictedCameraData` GUIDs, field order, and camera-data function signatures.
@@ -29,21 +29,21 @@ Sources:
 - https://github.com/NVIDIA-RTX/Streamline_Sample/blob/main/src/NVWrapper.h
 - https://github.com/NVIDIA-RTX/Streamline_Sample/blob/main/CMakeLists.txt
 
-Therefore, do not treat `kFeatureLatewarp == 6` as proof that a normal Streamline installation can load or execute Latewarp. The current LARP Streamline loader requests DLSS-G, Reflex, and PCL; it does not have a verified Latewarp plugin/runtime contract.
+Therefore, do not treat `kFeatureLatewarp == 6` as proof that a normal Streamline installation can load or execute Latewarp. The current FERVOR Streamline loader requests DLSS-G, Reflex, and PCL; it does not have a verified Latewarp plugin/runtime contract.
 
 ## External implementation research
 
 The public XPAR / ReShade Asynchronous Reprojection project documents an optional NVIDIA Latewarp engine and a tested `nvngx_latewarp.dll` version 310.2.0.0:
 https://github.com/xPoiler/Reshade-Asynchronous-Reprojection
 
-Its source uses NGX feature `NVSDK_NGX_Feature_Reserved15` and private parameter names such as `Latewarp.WorldToViewMatrix`, `Latewarp.Backbuffer`, and `Latewarp.IsRenderedFrame`. This is useful experimental evidence, not a public NVIDIA API contract. Do not copy its implementation into LARP without preserving the applicable GPL-3.0 notices and independently validating every contract. Never bundle or redistribute `nvngx_latewarp.dll` or NVIDIA SDK binaries.
+Its source uses NGX feature `NVSDK_NGX_Feature_Reserved15` and private parameter names such as `Latewarp.WorldToViewMatrix`, `Latewarp.Backbuffer`, and `Latewarp.IsRenderedFrame`. This is useful experimental evidence, not a public NVIDIA API contract. Do not copy its implementation into FERVOR without preserving the applicable GPL-3.0 notices and independently validating every contract. Never bundle or redistribute `nvngx_latewarp.dll` or NVIDIA SDK binaries.
 
-## Existing LARP building blocks and gaps
+## Existing FERVOR building blocks and gaps
 
-- `crates/larp-gpu/src/dlss.rs` already contains a dynamically loaded NGX core, parameter-map access, and D3D12 feature lifecycle used by DLSS.
-- `crates/larp-gpu/src/slfg.rs` already initializes Streamline and Reflex for the existing frame-generation path, but it does not load a verified Latewarp plugin.
-- `crates/larp-gpu/src/dlssfg.rs` captures the title camera, depth, motion vectors, and HUD-less colour for frame generation.
-- `crates/larp-gpu/src/host.rs` owns the D3D12 composition and present path.
+- `crates/fervor-gpu/src/dlss.rs` already contains a dynamically loaded NGX core, parameter-map access, and D3D12 feature lifecycle used by DLSS.
+- `crates/fervor-gpu/src/slfg.rs` already initializes Streamline and Reflex for the existing frame-generation path, but it does not load a verified Latewarp plugin.
+- `crates/fervor-gpu/src/dlssfg.rs` captures the title camera, depth, motion vectors, and HUD-less colour for frame generation.
+- `crates/fervor-gpu/src/host.rs` owns the D3D12 composition and present path.
 - These pieces do **not** yet provide a verified latest-input camera transform, Latewarp's complete UI/alpha input, or the Latewarp resource/lifetime contract. Reusing the frame-generation inputs without checking formats, subrects, camera timing, fences, and state transitions would be unsafe.
 
 ## Implementation sequence
@@ -60,9 +60,9 @@ Its source uses NGX feature `NVSDK_NGX_Feature_Reserved15` and private parameter
 
 When the supported backend exists, keep its switch separate from the existing Reflex Low Latency option:
 
-- `crates/larp-game/src/settings.rs` owns the `Target` enum and ordered `SETTINGS` registry. Reflex 2 must be a layer-owned target (not a field in the title's settings block), with a persisted Off/On choice and an Off default.
-- `crates/larp-hle/src/settings.rs` loads and dispatches the selected value; `crates/larp-hle/src/settings/file.rs` owns INI persistence; `crates/larp-hle/src/settings/menu.rs` renders the F10 overlay.
-- `crates/larp-gpu/src/reflex.rs` is the existing low-latency path and must remain distinct. The new target should call a separate Frame Warp capability/runtime controller.
+- `crates/fervor-game/src/settings.rs` owns the `Target` enum and ordered `SETTINGS` registry. Reflex 2 must be a layer-owned target (not a field in the title's settings block), with a persisted Off/On choice and an Off default.
+- `crates/fervor-hle/src/settings.rs` loads and dispatches the selected value; `crates/fervor-hle/src/settings/file.rs` owns INI persistence; `crates/fervor-hle/src/settings/menu.rs` renders the F10 overlay.
+- `crates/fervor-gpu/src/reflex.rs` is the existing low-latency path and must remain distinct. The new target should call a separate Frame Warp capability/runtime controller.
 - If the required SDK/runtime is absent or unsupported, the menu must report unavailable and refuse activation rather than persist an On value that cannot take effect.
 
 ## Current blockers to clear

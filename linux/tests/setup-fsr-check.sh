@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # linux/setup.sh --check reports FidelityFX FSR DLL presence on AMD hosts
-# (packaged bin/fsr or LARP_LINUX_FSR_DIR), matching NVIDIA's DLSS check.
+# (packaged bin/fsr or FERVOR_LINUX_FSR_DIR), matching NVIDIA's DLSS check.
 # Run: linux/tests/setup-fsr-check.sh   (exit status 0 when every case passes)
 set -euo pipefail
 
@@ -14,13 +14,13 @@ touch "$tmp/proton/proton"
 
 run_check() {
   local vendor="$1"
-  env -i PATH="$PATH" HOME="$tmp" LARP_LINUX_CONFIG=/dev/null \
-    LARP_LINUX_GPU="$vendor" \
+  env -i PATH="$PATH" HOME="$tmp" FERVOR_LINUX_CONFIG=/dev/null \
+    FERVOR_LINUX_GPU="$vendor" \
     PROTONPATH="$tmp/proton" \
-    LARP_LINUX_DATA="$tmp/data" \
-    LARP_LINUX_CACHE="$tmp/cache" \
-    LARP_LINUX_DLSS_DIR="$tmp/dlss" \
-    LARP_LINUX_FSR_DIR="$tmp/fsr" \
+    FERVOR_LINUX_DATA="$tmp/data" \
+    FERVOR_LINUX_CACHE="$tmp/cache" \
+    FERVOR_LINUX_DLSS_DIR="$tmp/dlss" \
+    FERVOR_LINUX_FSR_DIR="$tmp/fsr" \
     WINEPREFIX="$tmp/pfx" \
     bash "$tmp/package/linux/setup.sh" --check
 }
@@ -39,13 +39,13 @@ fsr_dlls=(
   amd_fidelityfx_framegeneration_dx12.dll
 )
 
-# 1. AMD with no FSR DLLs: all three report missing in LARP_LINUX_FSR_DIR.
+# 1. AMD with no FSR DLLs: all three report missing in FERVOR_LINUX_FSR_DIR.
 out_missing="$(run_check amd)"
 for dll in "${fsr_dlls[@]}"; do
   assert_line "$out_missing" "  $dll: missing in $tmp/fsr" "amd-missing-$dll"
 done
 
-# 2. AMD with DLLs installed in LARP_LINUX_FSR_DIR: all three report present there.
+# 2. AMD with DLLs installed in FERVOR_LINUX_FSR_DIR: all three report present there.
 for dll in "${fsr_dlls[@]}"; do
   touch "$tmp/fsr/$dll"
 done
@@ -65,7 +65,7 @@ for dll in "${fsr_dlls[@]}"; do
   assert_line "$out_pkg" "  $dll: present ($tmp/package/bin/fsr/$dll)" "amd-package-dir-$dll"
 done
 
-# 4. With both locations populated, LARP_LINUX_FSR_DIR wins, matching linux/run.sh.
+# 4. With both locations populated, FERVOR_LINUX_FSR_DIR wins, matching linux/run.sh.
 for dll in "${fsr_dlls[@]}"; do
   touch "$tmp/fsr/$dll"
 done

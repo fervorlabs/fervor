@@ -1,7 +1,7 @@
-// On an Intel card under Windows (the build with LARP_COMMITTED_GUARD) this program is the form
+// On an Intel card under Windows (the build with FERVOR_COMMITTED_GUARD) this program is the form
 // from before its ray query walks were shared (1250dc0656b3c091.unshared.hlsli): Intel's compiler crashes
 // making the shared form below.
-#ifdef LARP_COMMITTED_GUARD
+#ifdef FERVOR_COMMITTED_GUARD
 #include "1250dc0656b3c091.unshared.hlsli"
 #else
 // 1250dc0656b3c091, compute: RTShadowTrace32TemporalHQ_Tiled.
@@ -34548,4 +34548,4 @@ void main(SPIRV_Cross_Input stage_input)
     gl_LocalInvocationIndex = stage_input.gl_LocalInvocationIndex;
     comp_main();
 }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */

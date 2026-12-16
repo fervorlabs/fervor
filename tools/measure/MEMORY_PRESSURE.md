@@ -5,7 +5,7 @@ pressure over the same scene window. It uses Python's standard library and
 Windows APIs; it does not start, pause, or control the game.
 
 ```powershell
-$gamePid = (Get-Process larp | Select-Object -First 1 -ExpandProperty Id)
+$gamePid = (Get-Process fervor | Select-Object -First 1 -ExpandProperty Id)
 python tools\measure\sample_memory.py --pid $gamePid --duration-sec 300 `
   --interval-ms 1000 --out measure-out\town.memory.csv
 ```

@@ -23,7 +23,7 @@ from a file.
 
 ## Log lines and messages
 
-Log lines follow `crates/larp-core/src/logging.rs` ("Levels" and "Form"):
+Log lines follow `crates/fervor-core/src/logging.rs` ("Levels" and "Form"):
 subject and a colon first, plain words, every number labelled with its unit,
 the right level. Warn once per kind, with a `static` `Once` or `AtomicBool`, and end the message
 "(said once)". A message a player may see says what failed, the value, and
@@ -31,6 +31,6 @@ what to do, and makes sense pasted into an issue without the code. Logs get
 posted publicly: never log a secret, and prefer paths relative to a known root.
 
 Accepted: `pipelines: 3 compiles failed since the last line (expected 0); see
-LARP_LOG`.
+FERVOR_LOG`.
 
 Rejected: `oops, compile failed again!!`.

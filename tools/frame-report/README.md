@@ -21,7 +21,7 @@ summary. The JSON reports two frame rates:
 
 - `fps` uses the host's logged `ms/frame`, rounded to 0.1 ms. The tool weights
   this value by each report's frame count before converting to FPS. Since
-  [#2039](https://github.com/larpcity/larp/pull/2039), the host logs the
+  #2039, the host logs the
   average over the whole reporting window. Earlier builds logged the last
   one-second sample in each window.
 - `present_fps` divides the number of measured present intervals
@@ -49,22 +49,22 @@ The frame summary reports `gpu_wait_ms`, the host time blocked waiting for the
 GPU per frame. It can round to 0.0 while the GPU continues working.
 `gpu_busy_pct` estimates the share of time at least one monitored queue had
 work queued. Both come from the standard frame summary and do not require
-`LARP_CARD_TIMES`.
+`FERVOR_CARD_TIMES`.
 The JSON summary reports frame-weighted means and unweighted window
 distribution (`median_window_gpu_wait_ms`, `p95_window_gpu_wait_ms`,
 `peak_window_gpu_wait_ms`, and equivalent `gpu_busy_pct` fields). CSV retains
 each window value.
 
-Detailed queue-timing columns need `LARP_CARD_TIMES=1` and a matching frame
+Detailed queue-timing columns need `FERVOR_CARD_TIMES=1` and a matching frame
 count. The logger lists only the heaviest zones. A missing metric stays
 unknown and coverage counts reports containing each metric. Queue waits may
 overlap.
 
-Use a separate run with `LARP_CARD_TIMES` unset to measure normal FPS. In
+Use a separate run with `FERVOR_CARD_TIMES` unset to measure normal FPS. In
 one RTX 2060 SUPER test, enabling GPU timestamps in the same scene raised
 frame time from about 41 ms to 61–64 ms. The cost can vary with the work
 being measured. Keep the switch the same across runs when comparing FPS or
-frame time. [Measurements and settings from #4172](https://github.com/larpcity/larp/issues/4172).
+frame time. Measurements and settings from #4172.
 
 When the log includes the card-memory summary, the CSV also records per-window
 VRAM and shared GPU-memory use and budgets. The JSON reports peak VRAM and
@@ -119,11 +119,11 @@ A minimal local configuration looks like this.
 The launcher receives the binary and the scene's optional snapshot path.
 Restore the same save, settings, and cache state in an isolated runtime before
 each launch. The runner passes an optional input script through
-`LARP_INPUT_SCRIPT`. Launchers that translate host paths must map it into the
+`FERVOR_INPUT_SCRIPT`. Launchers that translate host paths must map it into the
 runtime. The runner owns each launcher's process group. An adapter that starts
 a separate scope or session must clean up that scope when the runner signals it.
 
-The launcher can write the timestamped Larp log on stdout or to the `{log}`
+The launcher can write the timestamped Fervor log on stdout or to the `{log}`
 path. It must emit or expose a timestamped line that matches `start_pattern`
 once the scene is ready. Optional scene fields include `args` (extra arguments),
 `startup_timeout` (180 s by default), `shutdown_timeout` (8 s from SIGTERM

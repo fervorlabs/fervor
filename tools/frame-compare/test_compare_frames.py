@@ -68,7 +68,7 @@ class FrameComparisonTests(unittest.TestCase):
             Image.new("RGB", (2, 2)).save(folder / "frame.png")
         protected = self.root / "checkout"
         protected.mkdir()
-        (protected / ".larp-root").touch()
+        (protected / ".fervor-root").touch()
         result = self.compare(protected / "report")
         self.assertEqual(result.returncode, 2)
         self.assertIn("outside the source tree", result.stderr)

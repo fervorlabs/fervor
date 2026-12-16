@@ -4,8 +4,7 @@
 //! `NAME=value` lines) adds variables of its own after them, for settings
 //! the launcher has no control for.
 //!
-//! A folder set up by the older scripts has `options.ini` and `user.env`:
-//! [`load`] reads those when there is no `fervor.ini` yet.
+//! A folder with no `fervor.ini` yet starts from the defaults.
 
 use std::fs;
 use std::io;
@@ -209,61 +208,38 @@ fn apply(s: &mut Settings, key: &str, v: &str) {
             }
         }
         "stream_budget" => s.stream_budget_mb = v.parse::<u32>().ok().filter(|n| *n > 0),
-        "overlay" | "larp_perf_overlay" => {
+        "overlay" => {
             s.overlay = match v.to_ascii_lowercase().as_str() {
                 "" | "0" | "off" => Overlay::Off,
                 "mini" | "small" => Overlay::Small,
                 _ => Overlay::Medium,
             }
         }
-        "render_scale" | "larp_upscaler_scale" => s.render_scale = scale_of(v),
-        "resolution" | "larp_resolution" => {
+        "render_scale" => s.render_scale = scale_of(v),
+        "resolution" => {
             s.resolution = (!v.is_empty() && v != "game").then(|| v.to_owned())
         }
-        "cores" | "larp_cores" => {
+        "cores" => {
             s.cores = match v.to_ascii_lowercase().as_str() {
                 "all" | "free" => Cores::All,
                 "console" | "title" => Cores::Console,
                 _ => Cores::Performance,
             }
         }
-        "hdr" | "larp_hdr" => s.hdr = on(v),
-        "crowd_density" | "larp_crowd_density" => s.crowd = density_of(v),
-        "traffic_density" | "larp_traffic_density" => s.traffic = density_of(v),
-        "discord" | "larp_discord" => s.discord = on(v),
+        "hdr" => s.hdr = on(v),
+        "crowd_density" => s.crowd = density_of(v),
+        "traffic_density" => s.traffic = density_of(v),
+        "discord" => s.discord = on(v),
         "mods" => s.mods = on(v),
         _ => {}
     }
 }
 
-/// The settings in `fervor.ini`; or, in a folder the older scripts set up,
-/// those of `options.ini` and `user.env`.
+/// The settings in `fervor.ini` (the defaults where there is none).
 pub fn load(root: &Path) -> Settings {
     let mut s = Settings::default();
-    let text = read_or_empty(&root.join("fervor.ini")).unwrap_or_default();
-    if !text.trim().is_empty() {
-        for (k, v) in ini_pairs(&text) {
-            apply(&mut s, &k, &v);
-        }
-        return s;
-    }
-    for (k, v) in ini_pairs(&read_or_empty(&root.join("options.ini")).unwrap_or_default()) {
-        if k == "frame_rate" || k == "stream_budget" {
-            apply(&mut s, &k, &v);
-        }
-    }
-    let env = env_assignments(&read_or_empty(&root.join("user.env")).unwrap_or_default());
-    s.overlay = Overlay::Off;
-    for name in [
-        "LARP_PERF_OVERLAY",
-        "LARP_UPSCALER_SCALE",
-        "LARP_RESOLUTION",
-        "LARP_CORES",
-        "LARP_HDR",
-    ] {
-        if let Some(v) = env_value(&env, name) {
-            apply(&mut s, &name.to_ascii_lowercase(), &v);
-        }
+    for (k, v) in ini_pairs(&read_or_empty(&root.join("fervor.ini")).unwrap_or_default()) {
+        apply(&mut s, &k, &v);
     }
     s
 }
@@ -334,9 +310,9 @@ pub fn save(root: &Path, s: &Settings) -> io::Result<()> {
 /// `None` takes a variable away.
 pub fn engine_env(s: &Settings) -> Vec<(&'static str, Option<String>)> {
     vec![
-        ("LARP_FRAME_RATE", Some(s.frame_rate.to_string())),
+        ("FERVOR_FRAME_RATE", Some(s.frame_rate.to_string())),
         (
-            "LARP_PERF_OVERLAY",
+            "FERVOR_PERF_OVERLAY",
             match s.overlay {
                 Overlay::Off => None,
                 Overlay::Small => Some("mini".to_owned()),
@@ -344,29 +320,29 @@ pub fn engine_env(s: &Settings) -> Vec<(&'static str, Option<String>)> {
             },
         ),
         (
-            "LARP_UPSCALER_SCALE",
+            "FERVOR_UPSCALER_SCALE",
             s.render_scale.map(|f| format!("{f:.2}")),
         ),
-        ("LARP_RESOLUTION", s.resolution.clone()),
+        ("FERVOR_RESOLUTION", s.resolution.clone()),
         (
-            "LARP_CORES",
+            "FERVOR_CORES",
             match s.cores {
                 Cores::Performance => None,
                 Cores::All => Some("free".to_owned()),
                 Cores::Console => Some("title".to_owned()),
             },
         ),
-        ("LARP_HDR", s.hdr.then(|| "1".to_owned())),
+        ("FERVOR_HDR", s.hdr.then(|| "1".to_owned())),
         (
-            "LARP_CROWD_DENSITY",
+            "FERVOR_CROWD_DENSITY",
             s.crowd.map(|n| format!("{:.2}", f64::from(n) / 100.0)),
         ),
         (
-            "LARP_TRAFFIC_DENSITY",
+            "FERVOR_TRAFFIC_DENSITY",
             s.traffic.map(|n| format!("{:.2}", f64::from(n) / 100.0)),
         ),
-        ("LARP_DISCORD", (!s.discord).then(|| "0".to_owned())),
-        ("LARP_NO_MODS", (!s.mods).then(|| "1".to_owned())),
+        ("FERVOR_DISCORD", (!s.discord).then(|| "0".to_owned())),
+        ("FERVOR_NO_MODS", (!s.mods).then(|| "1".to_owned())),
     ]
 }
 
@@ -444,7 +420,7 @@ mod tests {
             overlay: Overlay::Off,
             ..Settings::default()
         });
-        assert_eq!(env[0], ("LARP_FRAME_RATE", Some("60".to_owned())));
+        assert_eq!(env[0], ("FERVOR_FRAME_RATE", Some("60".to_owned())));
         assert!(env[1..].iter().all(|(_, v)| v.is_none()));
     }
 
@@ -465,8 +441,8 @@ mod tests {
                 .find(|(k, _)| *k == n)
                 .and_then(|(_, v)| v.clone())
         };
-        assert_eq!(get("LARP_CROWD_DENSITY").as_deref(), Some("0.65"));
-        assert_eq!(get("LARP_TRAFFIC_DENSITY").as_deref(), Some("1.00"));
+        assert_eq!(get("FERVOR_CROWD_DENSITY").as_deref(), Some("0.65"));
+        assert_eq!(get("FERVOR_TRAFFIC_DENSITY").as_deref(), Some("1.00"));
     }
 
     #[test]
@@ -474,7 +450,7 @@ mod tests {
         let get = |s: &Settings| {
             engine_env(s)
                 .into_iter()
-                .find(|(k, _)| *k == "LARP_DISCORD")
+                .find(|(k, _)| *k == "FERVOR_DISCORD")
                 .and_then(|(_, v)| v)
         };
         assert_eq!(get(&Settings::default()), None);
@@ -495,10 +471,10 @@ mod tests {
         let get = |s: &Settings| {
             engine_env(s)
                 .into_iter()
-                .find(|(k, _)| *k == "LARP_NO_MODS")
+                .find(|(k, _)| *k == "FERVOR_NO_MODS")
                 .and_then(|(_, v)| v)
         };
-        // The engine loads mods unless LARP_NO_MODS is 1.
+        // The engine loads mods unless FERVOR_NO_MODS is 1.
         assert_eq!(get(&Settings::default()), None);
         let off = Settings {
             mods: false,

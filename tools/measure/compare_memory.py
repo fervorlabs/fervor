@@ -9,8 +9,8 @@ import math
 import sys
 from pathlib import Path
 
-SCHEMA_ID = "larp-memory-pressure@1"
-REPORT_SCHEMA_ID = "larp-memory-comparison@1"
+SCHEMA_ID = "fervor-memory-pressure@1"
+REPORT_SCHEMA_ID = "fervor-memory-comparison@1"
 MIN_SAMPLE_COVERAGE = 0.90
 METRICS = (
     ("peak_process_working_set_mib", "Peak process working set", "MiB", "lower"),

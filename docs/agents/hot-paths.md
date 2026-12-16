@@ -5,7 +5,7 @@ threads, for many players. Read this before changing one. Speed is a
 requirement and so is evidence: a perf claim carries before/after numbers
 (`docs/agents/pull-requests.md`); for one function, a benchmark in the repo's
 style, an `#[ignore]` test with its run command in the doc comment (see
-`xma_throughput` in `crates/larp-formats/src/xma.rs`), or a bench target
+`xma_throughput` in `crates/fervor-formats/src/xma.rs`), or a bench target
 (`docs/agents/testing.md`).
 
 ## No allocation per call
@@ -25,7 +25,7 @@ release build pays nothing. A `trace!` per call is fine with plain-field
 arguments.
 
 Accepted: `list.note_op(|| self.op_text(format!("draw {count}x{instances}"),
-false));` as `draw()` in `crates/larp-gpu/src/draw.rs` does.
+false));` as `draw()` in `crates/fervor-gpu/src/draw.rs` does.
 
 Rejected: `let text = format!(...)` before the call, built and dropped on
 every draw in a release build.
@@ -53,7 +53,7 @@ alternative and why it loses, with numbers.
 ## A fast path that can fall back counts its fallbacks
 
 Count each fallback and report the count on the periodic report line, so a bug
-report shows which path ran. An approximation gets a `LARP_*` switch only with
+report shows which path ran. An approximation gets a `FERVOR_*` switch only with
 the plan in `coding.md` "New switches" asks for.
 
 Accepted: `fast path: 3 fallbacks since the last line` on the report.

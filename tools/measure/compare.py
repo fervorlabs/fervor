@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-REPORT_SCHEMA = "larp-measure-report@1"
-COMPARE_SCHEMA = "larp-measure-compare@1"
+REPORT_SCHEMA = "fervor-measure-report@1"
+COMPARE_SCHEMA = "fervor-measure-compare@1"
 
 PERFORMANCE_METRICS = (
     ("fps", "FPS", "higher"),
@@ -81,7 +81,7 @@ def _report_info(report: dict) -> dict:
         "status": report.get("status"),
         "scene_id": report.get("scene_id"),
         "console": report.get("console"),
-        "larp_sha256": _short_hash(_get(report, "identity", "larp_sha256")),
+        "fervor_sha256": _short_hash(_get(report, "identity", "fervor_sha256")),
         "gpu": _get(report, "host", "gpu"),
         "driver": _get(report, "host", "driver"),
     }
@@ -191,10 +191,10 @@ def compare_reports(
     if baseline.get("extra_args") != candidate.get("extra_args"):
         warnings.append("extra command-line arguments differ")
 
-    before_larp = _get(baseline, "identity", "larp_sha256")
-    after_larp = _get(candidate, "identity", "larp_sha256")
-    if before_larp and before_larp == after_larp:
-        warnings.append("Larp binary hashes are identical; this comparison may not test a new build")
+    before_fervor = _get(baseline, "identity", "fervor_sha256")
+    after_fervor = _get(candidate, "identity", "fervor_sha256")
+    if before_fervor and before_fervor == after_fervor:
+        warnings.append("Fervor binary hashes are identical; this comparison may not test a new build")
 
     for path, label in (
         (("measure_sec",), "requested measurement window"),

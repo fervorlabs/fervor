@@ -1,4 +1,4 @@
-# Builds larp.exe and larp-diag.exe for x86-64-v3-capable x64 CPUs.
+# Builds fervor-engine.exe and fervor-diag.exe for x86-64-v3-capable x64 CPUs.
 # Use this when the build machine has AVX-512 (Ryzen 7000 and newer, Intel 11th
 # gen desktop) but the game must also start on an AVX2-only CPU (Intel 4th to
 # 10th gen, AMD Zen 3 and older). A build made with host-native codegen stops on
@@ -41,7 +41,7 @@ $releaseDir = Join-Path $targetRoot 'release'
 if ($env:CARGO_BUILD_TARGET) {
     $releaseDir = Join-Path (Join-Path $targetRoot $env:CARGO_BUILD_TARGET) 'release'
 }
-$target = Join-Path $releaseDir 'larp.exe'
+$target = Join-Path $releaseDir 'fervor-engine.exe'
 
 $previousRustflags = $env:RUSTFLAGS
 $previousEncodedRustflags = $env:CARGO_ENCODED_RUSTFLAGS
@@ -72,18 +72,18 @@ try {
 
     New-Item -ItemType Directory -Force -Path $out | Out-Null
 
-    Write-Host 'Building larp.exe for x86-64-v3...'
-    cargo build --release -p larp
+    Write-Host 'Building fervor-engine.exe for x86-64-v3...'
+    cargo build --release -p fervor-engine
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    Copy-Item -LiteralPath $target -Destination (Join-Path $out 'larp.exe') -Force
+    Copy-Item -LiteralPath $target -Destination (Join-Path $out 'fervor-engine.exe') -Force
 
-    Write-Host 'Building larp-diag.exe for x86-64-v3 (diagnostics)...'
-    cargo build --release -p larp --features diagnostics
+    Write-Host 'Building fervor-diag.exe for x86-64-v3 (diagnostics)...'
+    cargo build --release -p fervor-engine --features diagnostics
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    Copy-Item -LiteralPath $target -Destination (Join-Path $out 'larp-diag.exe') -Force
+    Copy-Item -LiteralPath $target -Destination (Join-Path $out 'fervor-diag.exe') -Force
 
     Write-Host ''
-    Write-Host "Done. Copy both files into the Larp\bin folder: $out"
+    Write-Host "Done. Copy both files into the Fervor\bin folder: $out"
     Get-ChildItem -LiteralPath $out -Filter '*.exe' |
         ForEach-Object { '{0}  {1:N0} bytes  {2}' -f $_.Name, $_.Length, (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
 }

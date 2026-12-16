@@ -100,7 +100,7 @@ pub fn detect(
     vars: &[(String, Option<String>)],
 ) -> Result<Pc, String> {
     let mut cmd = Command::new(engine);
-    for name in ["LARP_DATA_DIR", "LARP_CACHE_DIR"] {
+    for name in ["FERVOR_DATA_DIR", "FERVOR_CACHE_DIR"] {
         if let Some(v) = crate::launch::variable(vars, name) {
             cmd.env(name, v);
         }

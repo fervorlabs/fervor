@@ -1,5 +1,5 @@
 //! One-time PC setup the README asks for, done from buttons:
-//! the dedicated GPU for `larp.exe`, the NVIDIA shader heap, the optional
+//! the dedicated GPU for `fervor-engine.exe`, the NVIDIA shader heap, the optional
 //! Defender exclusion for the pipeline cache, and a desktop shortcut.
 
 use crate::launch::hidden;

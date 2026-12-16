@@ -209,7 +209,7 @@ class SummarizeTests(unittest.TestCase):
             def sample(self):
                 return row
 
-        with tempfile.TemporaryDirectory(prefix="larp-memory-test-") as temp_dir:
+        with tempfile.TemporaryDirectory(prefix="fervor-memory-test-") as temp_dir:
             output = Path(temp_dir) / "run.memory.csv"
             with patch("sample_memory.WindowsSampler", FakeSampler):
                 rows, summary = capture(123, 0.01, 5, output)

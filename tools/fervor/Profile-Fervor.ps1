@@ -36,10 +36,10 @@ if (-not (Test-Path $capture) -or -not (Test-Path $csv)) {
     Remove-Item $zip
 }
 
-if (-not (Get-Process -Name fervor-engine, larp -ErrorAction SilentlyContinue)) {
+if (-not (Get-Process -Name fervor-engine, fervor -ErrorAction SilentlyContinue)) {
     throw 'The game is not running: start it from Fervor.exe, load into the world, then run this again.'
 }
-if ($Fine) { Write-Warning 'LARP_TRACY_FINE is read when the game starts: set it in user.env before starting the game.' }
+if ($Fine) { Write-Warning 'FERVOR_TRACY_FINE is read when the game starts: set it in user.env before starting the game.' }
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $trace = Join-Path $here "fervor-$stamp.tracy"

@@ -1,9 +1,9 @@
-"""Summarize host memory samples from Larp logs.
+"""Summarize host memory samples from Fervor logs.
 
 The process's private bytes are commit charge, not bytes currently paged out.
 The working set is total resident memory. GlobalMemoryStatusEx supplies
 available physical memory and how much more the calling process can commit.
-Use a diagnostics build that logs larp_gpu::copystat at DEBUG. The shorter
+Use a diagnostics build that logs fervor_gpu::copystat at DEBUG. The shorter
 INFO line ("memory: process ... MB private and resident") lacks these counters.
 Run from this directory:
     python memory_report.py run.log 2026-12-07T19:00:00Z 2026-12-07T20:00:00Z memory
@@ -75,7 +75,7 @@ def memory_samples(lines, start=None, end=None, *, require_records=False):
     if require_records and not seen_record:
         raise ValueError(
             "No detailed memory records in this log. Use a diagnostics build with "
-            "larp_gpu::copystat at DEBUG. The INFO memory summary lacks these counters."
+            "fervor_gpu::copystat at DEBUG. The INFO memory summary lacks these counters."
         )
 
 

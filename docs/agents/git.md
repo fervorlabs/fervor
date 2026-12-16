@@ -62,7 +62,7 @@ a script or another agent staged since you last looked. Name what the commit
 is for, and check what is staged.
 
 Accepted: `git diff --cached --stat`, then
-`git commit -m "..." -- crates/larp-core/src/switch.rs`.
+`git commit -m "..." -- crates/fervor-core/src/switch.rs`.
 
 Rejected: `git commit -m "..."` in a tree where something else may have staged
 files: its changes land under your message.

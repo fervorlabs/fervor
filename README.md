@@ -1,9 +1,7 @@
 # Fervor
 
-Fervor is a performance-focused fork of LarpCity
-(`larpcity/larp`, no longer online), a compatibility layer that runs an Xbox
-Series title on Windows from files the user supplies. Fervor is its own build
-and was never an official LarpCity release.
+Fervor is a performance-focused compatibility layer that runs an Xbox Series
+title on Windows from files the user supplies.
 
 **This repository contains no game files, code or assets.** You need your own
 copy of the game.
@@ -24,8 +22,8 @@ copy of the game.
 Higher and steadier in-world frame rates on NVIDIA GeForce RTX cards, desktop
 and laptop, with Intel or AMD processors, without visual regressions. Every
 change is measured with `tools/frame-report/frame_report.py`. The numbers so
-far come from an RTX 5070 Laptop (8 GB) with an i7-14700HX, where LarpCity
-v1.3.1 gave 20 to 30 fps in the city.
+far come from an RTX 5070 Laptop (8 GB) with an i7-14700HX, where the build
+Fervor started from gave 20 to 30 fps in the city.
 
 ## What Fervor changes
 
@@ -33,8 +31,6 @@ v1.3.1 gave 20 to 30 fps in the city.
   high-performance GPU, NVIDIA shader heap, Defender exclusion), choose the
   settings, start the game, see the last session's frame rate, and install
   or switch builds from this repository's releases.
-- Carries LarpCity `main` as of December 2026, with many performance fixes
-  that were not in its v1.3.1 release.
 - **Intel CPUs:** the game's `clzero` memory-clearing loops (an AMD-only
   instruction, which faulted on every run on Intel) become native code when
   the game loads.
@@ -43,22 +39,22 @@ v1.3.1 gave 20 to 30 fps in the city.
   a second, and two new settings, **Crowd density** and **Traffic density**
   (F10 and the launcher), lower the processor's load where it is heaviest.
 - **Card memory:** render targets are placed in heaps of their own
-  (LarpCity's `LARP_COMMITTED_RT_PLACED_TEST`, on by default in Fervor): on the
+  (Fervor's `FERVOR_COMMITTED_RT_PLACED_TEST`, on by default in Fervor): on the
   NVIDIA driver a committed render target takes three times its size of the
   card's memory.
 - **Intel hybrid CPUs:** the game's threads stay on the P-cores, and storage
   decompression moves to the E-cores so it no longer takes their time
-  (`LARP_BG_ECORES=0` turns it off). The game's command-list recording
-  threads run at its job threads' priority (LarpCity's
-  `LARP_OPT_RECORD_PRIORITY`, on by default in Fervor), and its threads flush
+  (`FERVOR_BG_ECORES=0` turns it off). The game's command-list recording
+  threads run at its job threads' priority (Fervor's
+  `FERVOR_OPT_RECORD_PRIORITY`, on by default in Fervor), and its threads flush
   denormal floats to zero, which spares the CPU's slow path for them
-  (`LARP_DENORMALS=keep` turns it off).
+  (`FERVOR_DENORMALS=keep` turns it off).
 - **Deferred command lists (opt-in):** the game's command-list calls only
   write their arguments down, and Fervor's own threads translate them for
   Direct3D 12, bound to the P-cores, so the game's threads go back to the
-  game sooner (LarpCity's `LARP_DEFER_LISTS`). Copies of buffers no longer
-  wait for the card's render-target and depth work to drain (LarpCity's
-  `LARP_SCOPED_COPY_BARRIER`). Both are off by default while a texture and
+  game sooner (Fervor's `FERVOR_DEFER_LISTS`). Copies of buffers no longer
+  wait for the card's render-target and depth work to drain (Fervor's
+  `FERVOR_SCOPED_COPY_BARRIER`). Both are off by default while a texture and
   model corruption seen with them on is looked into. Either can be turned on
   with `=1` in `extra.env`.
 - **Less RAM in use:** the NVIDIA driver maps its shader cache files into the
@@ -66,10 +62,10 @@ v1.3.1 gave 20 to 30 fps in the city.
   RAM in use for the whole session (gigabytes on a large cache). Fervor gives
   them back to Windows' standby list once in the first ten minutes; the
   driver gets them back at once if it reads them again
-  (`LARP_DRIVER_CACHE_TRIM=0` turns it off). Once the game is in play,
+  (`FERVOR_DRIVER_CACHE_TRIM=0` turns it off). Once the game is in play,
   Fervor also lets go of the translated shader code it held for every
   shader (some 0.7 GB): a pipeline made later reads its shaders' code back
-  from the shader cache on disk (`LARP_SHED_DXIL=0` keeps it all).
+  from the shader cache on disk (`FERVOR_SHED_DXIL=0` keeps it all).
   `logs\play.log` says how much was given back and where the rest of the
   process's memory lies.
 - **A complete package:** each release carries the Direct3D 12 Agility SDK,
@@ -95,59 +91,49 @@ v1.3.1 gave 20 to 30 fps in the city.
 - **Discord:** while the game runs, the player's Discord profile shows
   "Playing Fervor" with Fervor's logo, the console the game runs as, the frame
   rate and the time played. It talks only to the Discord app on the same PC;
-  the launcher's Settings tab turns it off (`LARP_DISCORD=0`).
+  the launcher's Settings tab turns it off (`FERVOR_DISCORD=0`).
 - **The launcher before the game:** a PC check that reads the card, the
   processor, the memory and the display (`fervor-engine.exe recommend --tsv`)
   and recommends settings for them with their reasons (Recommended or More
   FPS), applied with one button; a Graphics page with every option of the
   game's own menu, read from the comments of its `settings.ini`; and Prepare
-  shaders, which runs LarpCity's preload run (`LARP_PRELOAD=1`) with the
-  same variables as Play and shows its progress (`LARP_PRELOAD_PROGRESS`), so
+  shaders, which runs the engine's preload run (`FERVOR_PRELOAD=1`) with the
+  same variables as Play and shows its progress (`FERVOR_PRELOAD_PROGRESS`), so
   the game starts without building its shaders at the menu.
 - **The launcher's look:** pages as tabs along the top with PLAY at the top
   right, settings as full-width rows (name, what it does, its control on the
   right) with switches, a Console page that shows the game's log as it is
   written (filters for warnings, shaders and frame rate), and a status bar
   with what Fervor is doing and the versions.
-- Everything a player sees says Fervor: the launcher, the engine
-  (`bin\fervor-engine.exe`), the window title, the F10 menu's words and the
-  package files. The code still uses LarpCity's internal names (crates,
-  `LARP_*` variables).
 
 ## Installing
 
 1. Download the newest `fervor-X.Y.Z.zip` from
    [Releases](https://github.com/fervorlabs/fervor/releases).
 2. Unpack it into a new, empty folder (or over an existing Fervor folder). It
-   runs on its own: no LarpCity files are needed.
+   runs on its own.
 3. Open `Fervor.exe`. On the Setup tab, choose the game folder, set the
    high-performance GPU and the NVIDIA shader heap.
-4. Coming from a LarpCity folder? Unpack over a copy of it: your
-   `options.ini` and `user.env` settings are brought over, and the Builds tab
-   moves the older package's scripts to `_old\`. Set the high-performance GPU
-   and the shader heap again (both are tied to the engine's file name).
-5. Open the PC check tab and apply the recommended settings, then press PLAY.
+4. Open the PC check tab and apply the recommended settings, then press PLAY.
    The first start compiles shaders (20 to 30 minutes); after an update,
    Prepare shaders on the Play tab builds them before you play.
 
 ## Building
 
-See [docs/larpcity-README.md](docs/larpcity-README.md) for LarpCity's full
-build instructions. In short, on Windows with Rust, the Visual Studio 2022 C++
-Build Tools and the Windows SDK's `dxc.exe`:
+On Windows with Rust, the Visual Studio 2022 C++ Build Tools and the Windows
+SDK's `dxc.exe`:
 
 ```powershell
 $env:RUSTFLAGS = '-C target-cpu=x86-64-v3'
-cargo build --locked --release -p larp
+cargo build --locked --release -p fervor-engine
 ```
 
 ## Credits and license
 
-Fervor is based on LarpCity by its contributors, which is itself based on
-CNF's original `larp`. The streamed-memory back-off is LarpCity's (#3746). NVIDIA DLSS
-is NVIDIA's (`bin\dlss\LICENSE.txt`); the Direct3D 12 Agility SDK and the
-Visual C++ runtime are Microsoft's, redistributed under their terms. All of LarpCity's documentation is kept in `docs/`,
-and LarpCity's own README is in [docs/larpcity-README.md](docs/larpcity-README.md).
+Fervor is a modified version of LarpCity by its contributors (GPL-3.0-or-later),
+itself based on CNF's original release. NVIDIA DLSS is NVIDIA's
+(`bin\dlss\LICENSE.txt`); the Direct3D 12 Agility SDK and the Visual C++
+runtime are Microsoft's, redistributed under their terms.
 
-Fervor is licensed under the GNU General Public License v3.0 or later, the same
-as LarpCity. See [LICENSE](LICENSE).
+Fervor is licensed under the GNU General Public License v3.0 or later. See
+[LICENSE](LICENSE).

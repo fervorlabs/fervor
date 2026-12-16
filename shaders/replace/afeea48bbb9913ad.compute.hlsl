@@ -60,7 +60,7 @@ RaytracingAccelerationStructure scene_p : register(t249, space1);
 RaytracingAccelerationStructure scene_q : register(t250, space1);
 
 // The bytes (0, 4, 8 or 12) by which the raw view at each host view heap slot begins before the
-// console's view (larp_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
+// console's view (fervor_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
 // view from the heap, except where the sum passes 2^32, as the translation does.
 ByteAddressBuffer view_shifts : register(t253, space1);
 uint shifted(uint slot, uint off) { uint s = view_shifts.Load<uint>(min(slot, 2097151u) * 4); uint b = off + s; return b < s ? off : b; }
@@ -513,14 +513,14 @@ void comp_main()
                             {
                             }
                             rq1_hit = rq1.CommittedStatus() == COMMITTED_TRIANGLE_HIT;
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                             rq1_t = rq1.CommittedRayT();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                             [branch] if (rq1_hit)
                             {
                                 rq1_t = rq1.CommittedRayT();
                             }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                         }
                         _3898 = rq1_hit ? 1u : 0u;
                         _3899 = 0u;
@@ -976,14 +976,14 @@ void comp_main()
                                             }
                                         }
                                         rq3_hit = rq3.CommittedStatus() == COMMITTED_TRIANGLE_HIT;
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                                         rq3_t = rq3.CommittedRayT();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                                         [branch] if (rq3_hit)
                                         {
                                             rq3_t = rq3.CommittedRayT();
                                         }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                                     }
                                     _10666 = rq3_hit ? asuint(rq3_t) : _7493;
                                     _10667 = rq3_hit ? 1u : 0u;

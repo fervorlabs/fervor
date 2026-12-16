@@ -55,7 +55,7 @@ Rejected: `.unwrap()` on that helper inside the `extern "system"` function.
 ## GPU lifetimes are invariants
 
 A resource outlives every submission that can still reference it. Hand it to
-`host::retire` (`crates/larp-gpu/src/host.rs`), or encode the lifetime in its
+`host::retire` (`crates/fervor-gpu/src/host.rs`), or encode the lifetime in its
 type; a comment alone is not enforcement.
 
 Accepted: `retire(buffer)` after recording the last copy that reads `buffer`.

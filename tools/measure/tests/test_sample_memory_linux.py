@@ -19,7 +19,7 @@ import sample_memory_linux as sampler
 class ProcfsParserTests(unittest.TestCase):
     def test_status_kib_fields_are_converted_to_bytes_and_missing_stays_none(self):
         parsed = sampler.parse_kb_fields(
-            "Name:\tlarp.exe\nVmRSS:\t2048 kB\nRssAnon:\t1024 kB\nRssFile:\t512 kB\n",
+            "Name:\tfervor-engine.exe\nVmRSS:\t2048 kB\nRssAnon:\t1024 kB\nRssFile:\t512 kB\n",
             {"VmRSS", "RssAnon", "RssFile", "VmSwap"},
         )
         self.assertEqual(parsed["VmRSS"], 2048 * 1024)
@@ -147,7 +147,7 @@ class ProcfsParserTests(unittest.TestCase):
         return process
 
     def test_collect_sample_correlates_process_system_swap_and_psi(self):
-        with tempfile.TemporaryDirectory(prefix="larp-procfs-") as temp:
+        with tempfile.TemporaryDirectory(prefix="fervor-procfs-") as temp:
             root = Path(temp)
             self._write_proc_fixture(root)
             row, current_vmstat, sampled_at = sampler.collect_sample(
@@ -169,7 +169,7 @@ class ProcfsParserTests(unittest.TestCase):
             self.assertEqual(sampled_at, 10.0)
 
     def test_missing_system_procfs_files_stay_null(self):
-        with tempfile.TemporaryDirectory(prefix="larp-procfs-partial-") as temp:
+        with tempfile.TemporaryDirectory(prefix="fervor-procfs-partial-") as temp:
             root = Path(temp)
             process = root / "1234"
             process.mkdir()
@@ -183,7 +183,7 @@ class ProcfsParserTests(unittest.TestCase):
             self.assertIsNone(row["pswpin_bytes_per_sec"])
             self.assertIsNone(row["psi_some_avg10_percent"])
     def test_collect_sample_raises_when_target_status_is_gone(self):
-        with tempfile.TemporaryDirectory(prefix="larp-procfs-gone-") as temp:
+        with tempfile.TemporaryDirectory(prefix="fervor-procfs-gone-") as temp:
             with self.assertRaises(FileNotFoundError):
                 sampler.collect_sample(
                     1234, Path(temp), previous_vmstat=None, previous_at=None,
@@ -191,7 +191,7 @@ class ProcfsParserTests(unittest.TestCase):
                 )
 
     def test_run_capture_writes_csv_and_online_summary(self):
-        with tempfile.TemporaryDirectory(prefix="larp-procfs-capture-") as temp:
+        with tempfile.TemporaryDirectory(prefix="fervor-procfs-capture-") as temp:
             root = Path(temp) / "proc"
             root.mkdir()
             self._write_proc_fixture(root)
@@ -234,7 +234,7 @@ class ProcfsParserTests(unittest.TestCase):
             )
 
     def test_run_capture_preserves_header_and_summary_if_process_already_exited(self):
-        with tempfile.TemporaryDirectory(prefix="larp-procfs-exited-") as temp:
+        with tempfile.TemporaryDirectory(prefix="fervor-procfs-exited-") as temp:
             root = Path(temp) / "proc"
             root.mkdir()
             output = Path(temp) / "exited.csv"
@@ -249,7 +249,7 @@ class ProcfsParserTests(unittest.TestCase):
             self.assertTrue(output.with_name("exited.summary.json").is_file())
 
     def test_run_capture_preserves_rows_when_process_exits_during_status_read(self):
-        with tempfile.TemporaryDirectory(prefix="larp-procfs-esrch-") as temp:
+        with tempfile.TemporaryDirectory(prefix="fervor-procfs-esrch-") as temp:
             root = Path(temp) / "proc"
             root.mkdir()
             process = self._write_proc_fixture(root)

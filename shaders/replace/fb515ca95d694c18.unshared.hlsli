@@ -1,6 +1,6 @@
 // fb515ca95d694c18: the source from before the inline ray query walks were shared, for an Intel
 // card under Windows: Intel's compiler (igc-default64) crashes making the shared form
-// (fb515ca95d694c18.compute.hlsl takes this file under LARP_COMMITTED_GUARD, the Intel build's define).
+// (fb515ca95d694c18.compute.hlsl takes this file under FERVOR_COMMITTED_GUARD, the Intel build's define).
 
 // fb515ca95d694c18, compute: RTShadowTrace32HQ_Tiled.
 //

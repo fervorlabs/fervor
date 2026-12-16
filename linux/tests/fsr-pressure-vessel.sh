@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# linux/run.sh exposes LARP_LINUX_FSR_DIR (and any symlinked FidelityFX DLL
+# linux/run.sh exposes FERVOR_LINUX_FSR_DIR (and any symlinked FidelityFX DLL
 # targets) to Pressure Vessel via PRESSURE_VESSEL_FILESYSTEMS_RW, matching
-# linux/setup.sh and LARP_LINUX_DLSS_DIR.
+# linux/setup.sh and FERVOR_LINUX_DLSS_DIR.
 # Run: linux/tests/fsr-pressure-vessel.sh   (exit status 0 when every case passes)
 set -euo pipefail
 
@@ -12,7 +12,7 @@ trap 'rm -rf "$tmp"; [[ -z "$fsr_target_dir" ]] || rm -rf "$fsr_target_dir"' EXI
 
 mkdir -p "$tmp/package/linux" "$tmp/package/bin" "$tmp/proton" "$tmp/fsr"
 cp "$linux_dir/run.sh" "$linux_dir/common.sh" "$tmp/package/linux/"
-touch "$tmp/package/bin/larp.exe" "$tmp/game.exe" "$tmp/proton/proton"
+touch "$tmp/package/bin/fervor-engine.exe" "$tmp/game.exe" "$tmp/proton/proton"
 
 # The live-filesystem subcheck needs a symlink target directory that the
 # Pressure Vessel path filter keeps (paths under /tmp, /home, /var and the
@@ -28,16 +28,16 @@ for candidate in "${RUNNER_TOOL_CACHE:-}" /mnt /opt; do
   [[ -n "$candidate" && -d "$candidate" && -w "$candidate" ]] || continue
   # Ask the real filter instead of copying its exclusion list: a root it
   # drops would make the subcheck's mount assertion fail for the wrong reason.
-  [[ ":$(larp_collect_pv_paths "$candidate"):" == *":$candidate:"* ]] || continue
+  [[ ":$(fervor_collect_pv_paths "$candidate"):" == *":$candidate:"* ]] || continue
   fsr_target_root="$candidate"
   break
 done
 if [[ -n "$fsr_target_root" ]]; then
-  fsr_target_dir="$fsr_target_root/larp-fsr-symlink-target-${BASHPID}"
+  fsr_target_dir="$fsr_target_root/fervor-fsr-symlink-target-${BASHPID}"
 fi
 
-fsr_mount="/mnt/larp-fsr-pv-test-$$"
-dlss_mount="/mnt/larp-dlss-pv-test-$$"
+fsr_mount="/mnt/fervor-fsr-pv-test-$$"
+dlss_mount="/mnt/fervor-dlss-pv-test-$$"
 
 extract_pv_rw() {
   local output="$1" line
@@ -48,14 +48,14 @@ extract_pv_rw() {
   printf '%s\n' "${line#PRESSURE_VESSEL_FILESYSTEMS_RW=}"
 }
 
-# 1. External LARP_LINUX_FSR_DIR mount is included in PRESSURE_VESSEL_FILESYSTEMS_RW
-#    alongside LARP_LINUX_DLSS_DIR (matching linux/setup.sh).
+# 1. External FERVOR_LINUX_FSR_DIR mount is included in PRESSURE_VESSEL_FILESYSTEMS_RW
+#    alongside FERVOR_LINUX_DLSS_DIR (matching linux/setup.sh).
 out="$(
-  env -i PATH="$PATH" HOME="$tmp" LARP_LINUX_CONFIG=/dev/null \
+  env -i PATH="$PATH" HOME="$tmp" FERVOR_LINUX_CONFIG=/dev/null \
     PROTONPATH="$tmp/proton" \
-    LARP_LINUX_DLSS_DIR="$dlss_mount" \
-    LARP_LINUX_FSR_DIR="$fsr_mount" \
-    LARP_PRELOAD_THREADS=1 \
+    FERVOR_LINUX_DLSS_DIR="$dlss_mount" \
+    FERVOR_LINUX_FSR_DIR="$fsr_mount" \
+    FERVOR_PRELOAD_THREADS=1 \
     bash "$tmp/package/linux/run.sh" --print-env --gpu amd "$tmp/game.exe"
 )"
 mounts=":$(extract_pv_rw "$out"):"
@@ -68,7 +68,7 @@ if [[ "$mounts" != *":$fsr_mount:"* ]]; then
   exit 1
 fi
 
-# 2. Symlinked FidelityFX DLLs inside LARP_LINUX_FSR_DIR also expose their
+# 2. Symlinked FidelityFX DLLs inside FERVOR_LINUX_FSR_DIR also expose their
 #    resolved target directory to Pressure Vessel.
 mkdir -p "$tmp/helpers" "$tmp/target_dir"
 dlls=(
@@ -84,7 +84,7 @@ done
 # independently of the PV path filter (which intentionally excludes /tmp).
 for dll in "${dlls[@]}"; do
   target_file="$tmp/target_dir/$dll"
-  target_parent="$(larp_pv_symlink_mount_path "$target_file")"
+  target_parent="$(fervor_pv_symlink_mount_path "$target_file")"
   if [[ "$target_parent" != "$tmp/target_dir" || "$target_parent" == "$target_file" ]]; then
     printf 'Expected symlink file target to mount its parent directory: %s (file %s)\n' "$target_parent" "$target_file" >&2
     exit 1
@@ -109,10 +109,10 @@ STUB
   chmod +x "$tmp/helpers/realpath"
 
   out_sym="$(
-    env -i PATH="$tmp/helpers:$PATH" HOME="$tmp" LARP_LINUX_CONFIG=/dev/null \
+    env -i PATH="$tmp/helpers:$PATH" HOME="$tmp" FERVOR_LINUX_CONFIG=/dev/null \
       PROTONPATH="$tmp/proton" \
-      LARP_LINUX_FSR_DIR="$tmp/fsr" \
-      LARP_PRELOAD_THREADS=1 \
+      FERVOR_LINUX_FSR_DIR="$tmp/fsr" \
+      FERVOR_PRELOAD_THREADS=1 \
       bash "$tmp/package/linux/run.sh" --print-env --gpu amd "$tmp/game.exe"
   )"
   mounts_sym=":$(extract_pv_rw "$out_sym"):"

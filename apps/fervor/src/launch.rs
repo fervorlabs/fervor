@@ -21,33 +21,27 @@ pub fn hidden(cmd: &mut Command) -> &mut Command {
     cmd
 }
 
-/// The engine's file name. A folder set up by LarpCity's package has its
-/// older name, which [`engine`] still finds.
+/// The engine's file name.
 pub const ENGINE_EXE: &str = "fervor-engine.exe";
-const OLDER_ENGINE_EXE: &str = "larp.exe";
 
 /// Engine switches Fervor turns on for every start; `extra.env`, read after
-/// them, can turn each off. `LARP_COMMITTED_RT_PLACED_TEST`: render targets
-/// in a heap of their own (LarpCity #3285: on the NVIDIA driver a committed
-/// one takes three times its size of card memory). `LARP_OPT_RECORD_PRIORITY`:
+/// them, can turn each off. `FERVOR_COMMITTED_RT_PLACED_TEST`: render targets
+/// in a heap of their own (upstream #3285: on the NVIDIA driver a committed
+/// one takes three times its size of card memory). `FERVOR_OPT_RECORD_PRIORITY`:
 /// the threads that record the command lists raised to the title's job
-/// threads' priority (LarpCity #6004).
+/// threads' priority (upstream #6004).
 ///
-/// `LARP_DEFER_LISTS` (LarpCity #6273) and `LARP_SCOPED_COPY_BARRIER`
-/// (LarpCity #6560) stay at the engine's default (off): with both on, a fresh
+/// `FERVOR_DEFER_LISTS` (upstream #6273) and `FERVOR_SCOPED_COPY_BARRIER`
+/// (upstream #6560) stay at the engine's default (off): with both on, a fresh
 /// install showed a model with a wrong texture and one with most of its head
 /// missing. `extra.env` can still turn either on (`=1`).
 const FERVOR_DEFAULTS: [(&str, &str); 2] = [
-    ("LARP_COMMITTED_RT_PLACED_TEST", "1"),
-    ("LARP_OPT_RECORD_PRIORITY", "1"),
+    ("FERVOR_COMMITTED_RT_PLACED_TEST", "1"),
+    ("FERVOR_OPT_RECORD_PRIORITY", "1"),
 ];
 
 pub fn engine(root: &Path) -> Option<PathBuf> {
-    let bin = root.join("bin");
-    [ENGINE_EXE, OLDER_ENGINE_EXE]
-        .into_iter()
-        .map(|n| bin.join(n))
-        .find(|p| p.is_file())
+    Some(root.join("bin").join(ENGINE_EXE)).filter(|p| p.is_file())
 }
 
 pub struct Running {
@@ -90,7 +84,7 @@ impl Running {
     }
 }
 
-/// The engine's crash marker (`apps/larp` `safe_mode`): written at each start
+/// The engine's crash marker (`apps/engine` `safe_mode`): written at each start
 /// and removed when the game closes normally. A start that finds it runs in
 /// Safe Mode once: no mods, no frame generation, windowed.
 pub fn crash_marker(root: &Path) -> PathBuf {
@@ -123,18 +117,18 @@ pub fn variables(root: &Path, s: &Settings) -> Vec<(String, Option<String>)> {
     let bin = root.join("bin");
     let path = |p: PathBuf| Some(p.display().to_string());
     let mut vars: Vec<(String, Option<String>)> = vec![
-        ("LARP_CACHE_DIR".to_owned(), path(root.join("cache"))),
-        ("LARP_DATA_DIR".to_owned(), path(root.join("data"))),
-        ("LARP_DLSS_PATH".to_owned(), path(bin.join("dlss"))),
-        ("LARP_FSR_PATH".to_owned(), path(bin.join("fsr"))),
-        ("LARP_DS_TRIGGERS".to_owned(), Some("1".to_owned())),
-        ("LARP_PROMPTS".to_owned(), Some("auto".to_owned())),
-        ("LARP_TRAINER".to_owned(), Some("1".to_owned())),
+        ("FERVOR_CACHE_DIR".to_owned(), path(root.join("cache"))),
+        ("FERVOR_DATA_DIR".to_owned(), path(root.join("data"))),
+        ("FERVOR_DLSS_PATH".to_owned(), path(bin.join("dlss"))),
+        ("FERVOR_FSR_PATH".to_owned(), path(bin.join("fsr"))),
+        ("FERVOR_DS_TRIGGERS".to_owned(), Some("1".to_owned())),
+        ("FERVOR_PROMPTS".to_owned(), Some("auto".to_owned())),
+        ("FERVOR_TRAINER".to_owned(), Some("1".to_owned())),
     ];
     // Streamline from the launcher's RTX 20/30 download (`fgpack`), which the
     // engine does not look for in the Fervor folder by itself.
     if let Some(dir) = crate::fgpack::streamline_dir(root) {
-        vars.push(("LARP_STREAMLINE_DIR".to_owned(), path(dir)));
+        vars.push(("FERVOR_STREAMLINE_DIR".to_owned(), path(dir)));
     }
     for (name, value) in FERVOR_DEFAULTS {
         vars.push((name.to_owned(), Some(value.to_owned())));
@@ -187,7 +181,7 @@ fn game_command(root: &Path, s: &Settings, log: &Path) -> Result<Command, String
         if name
             .to_string_lossy()
             .to_ascii_uppercase()
-            .starts_with("LARP_")
+            .starts_with("FERVOR_")
         {
             cmd.env_remove(name);
         }
@@ -227,7 +221,7 @@ pub fn start(root: &Path, s: &Settings) -> Result<Running, String> {
     Ok(Running { child, log })
 }
 
-/// Starts a preload run (`LARP_PRELOAD=1`): the game starts as it does to
+/// Starts a preload run (`FERVOR_PRELOAD=1`): the game starts as it does to
 /// play, the engine makes every shader and pipeline the earlier runs
 /// listed, keeps them on disk, writes its count to `progress` as it goes,
 /// and leaves before the game takes any input. Its output goes to
@@ -236,8 +230,8 @@ pub fn prepare(root: &Path, s: &Settings, progress: &Path) -> Result<Running, St
     let log = root.join("logs").join("prepare.log");
     let _ = fs::remove_file(progress);
     let child = game_command(root, s, &log)?
-        .env("LARP_PRELOAD", "1")
-        .env("LARP_PRELOAD_PROGRESS", progress)
+        .env("FERVOR_PRELOAD", "1")
+        .env("FERVOR_PRELOAD_PROGRESS", progress)
         .spawn()
         .map_err(|e| format!("Could not start the engine: {e}"))?;
     Ok(Running { child, log })
@@ -265,7 +259,7 @@ mod tests {
     fn the_crash_marker_means_safe_mode_until_skipped() {
         let root = temp("marker");
         assert!(!safe_mode_next(&root));
-        fs::write(crash_marker(&root), "larp-safe-mode-marker=1\n").unwrap();
+        fs::write(crash_marker(&root), "fervor-safe-mode-marker=1\n").unwrap();
         assert!(safe_mode_next(&root));
         skip_safe_mode(&root).unwrap();
         assert!(!safe_mode_next(&root));

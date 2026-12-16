@@ -24,7 +24,7 @@ PLAY = [
     "5-Play-SeriesX-Gamepad-PS.bat",
 ]
 START = "rem game-dir.txt is UTF-8"
-END = 'if not exist "%LARP_GAME_EXE%" ('
+END = 'if not exist "%FERVOR_GAME_EXE%" ('
 GAME = "game_scarlett_master.exe"
 # A space and a letter outside ASCII. The dialog fixture keeps this name:
 # UTF-8 encodes it on every host. The hand-written fixture picks its own
@@ -35,7 +35,7 @@ CANDIDATES = "\u00e9\u00fc\u00df\u00f8\u03b1\u044f\u0e01\u05d0"
 
 
 def read_block(launcher):
-    """The launcher's own lines that turn game-dir.txt into LARP_GAME_EXE."""
+    """The launcher's own lines that turn game-dir.txt into FERVOR_GAME_EXE."""
     lines = launcher.read_text(encoding="utf-8").splitlines()
     start = next(i for i, line in enumerate(lines) if line.startswith(START))
     end = next(i for i, line in enumerate(lines) if line.strip() == END)
@@ -60,10 +60,10 @@ def resolves(block, root, data):
     script = root / "read.bat"
     script.write_text(
         "@echo off\r\nsetlocal\r\n"
-        'set "LARP_ROOT=%~1"\r\n'
-        'if "%LARP_ROOT:~-1%"=="\\" set "LARP_ROOT=%LARP_ROOT:~0,-1%"\r\n'
+        'set "FERVOR_ROOT=%~1"\r\n'
+        'if "%FERVOR_ROOT:~-1%"=="\\" set "FERVOR_ROOT=%FERVOR_ROOT:~0,-1%"\r\n'
         + block
-        + '\r\nif exist "%LARP_GAME_EXE%" exit /b 0\r\nexit /b 1\r\n',
+        + '\r\nif exist "%FERVOR_GAME_EXE%" exit /b 0\r\nexit /b 1\r\n',
         encoding="utf-8",
     )
     done = subprocess.run(

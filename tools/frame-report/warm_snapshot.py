@@ -11,7 +11,7 @@ import tempfile
 import time
 
 
-MARKER = ".larp-benchmark-seed-v1"
+MARKER = ".fervor-benchmark-seed-v1"
 
 
 class Commands:
@@ -78,7 +78,7 @@ def prepare_snapshot(snapshot, prepare, commands):
     import fcntl
 
     if any((parent / marker).exists() for parent in (snapshot, *snapshot.parents)
-           for marker in (".larp-root", ".git")):
+           for marker in (".fervor-root", ".git")):
         raise ValueError("snapshot must be outside source checkouts")
     snapshot.parent.mkdir(parents=True, exist_ok=True)
     # The lock stays outside the seed so trial launchers never copy it.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decode indirect-argument views from LARP GPU capture byte reports."""
+"""Decode indirect-argument views from FERVOR GPU capture byte reports."""
 
 from __future__ import annotations
 
@@ -340,9 +340,9 @@ def render_text(records: list[IndirectRecord]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Decode indirect arguments from LARP frame-<n>-bytes.txt captures."
+        description="Decode indirect arguments from FERVOR frame-<n>-bytes.txt captures."
     )
-    parser.add_argument("capture_dir", type=Path, help="folder set by LARP_CAPTURE")
+    parser.add_argument("capture_dir", type=Path, help="folder set by FERVOR_CAPTURE")
     parser.add_argument("--frame", type=int, help="only inspect this captured frame")
     parser.add_argument("--op", type=int, help="only inspect this operation index")
     parser.add_argument("--shader", help="case-insensitive substring of the shader hash")

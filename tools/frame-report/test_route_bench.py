@@ -48,7 +48,7 @@ import sys
 binary, snapshot, scene = sys.argv[1:]
 assert Path(binary).read_text() in ("baseline", "candidate")
 assert Path(snapshot).read_text() == "frozen"
-assert Path(os.environ["LARP_INPUT_SCRIPT"]).read_text() == "input"
+assert Path(os.environ["FERVOR_INPUT_SCRIPT"]).read_text() == "input"
 assert scene == "fixture"
 print("2026-01-01T00:00:00Z checkpoint reached", flush=True)
 for s in range(0, 31, 5):

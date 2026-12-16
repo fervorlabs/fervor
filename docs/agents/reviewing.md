@@ -2,7 +2,7 @@
 This guide applies to every PR review, by a person or an agent. The goal is to keep harmful changes out of `main` while helping useful changes become safe and mergeable. Do not treat review as a contest to find the largest number of objections.
 
 ## 1. Decide whether the change is harmful
-Start with the actual change and its likely effect, not paperwork. Project scope is the LARP compatibility layer and the runtime, tooling and CI that support it; use the repository's stated purpose and current behaviour, not a missing label, as the scope test.
+Start with the actual change and its likely effect, not paperwork. Project scope is the FERVOR compatibility layer and the runtime, tooling and CI that support it; use the repository's stated purpose and current behaviour, not a missing label, as the scope test.
 
 - Is it demonstrably harmful, unsafe, incompatible with a hard invariant, or based on a false premise that makes the change fundamentally wrong?
 - Does it introduce a security, data-loss, crash, corruption, compatibility or material performance regression on a supported configuration?
@@ -85,7 +85,7 @@ A fork PR's `pull_request` CI run gets a read-only `GITHUB_TOKEN` and no reposit
 ### Before approving
 - Only approve runs for a PR's current head: runs queued for commits a later push replaced test code nobody will merge.
 - Inspect changes to anything that changes what CI executes: `.github/workflows/`, `**/build.rs`, `**/Cargo.toml`, `Cargo.lock` (new crates and their build scripts), `.cargo/config.toml`, `rust-toolchain.toml`.
-- Scan the PR's added Rust lines for things a larp change has no reason to do in CI: network access, spawning processes, reading tokens or the environment wholesale, encoded blobs.
+- Scan the PR's added Rust lines for things a fervor change has no reason to do in CI: network access, spawning processes, reading tokens or the environment wholesale, encoded blobs.
 
 ### Invariant for privileged workflows
 Jobs triggered by `workflow_run` or `pull_request_target` run with the base repository's permissions. They must never check out PR code or read artifacts from a PR's run; reading the PR's metadata through the API (files, labels, line counts) is safe.

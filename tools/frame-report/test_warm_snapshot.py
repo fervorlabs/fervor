@@ -77,7 +77,7 @@ class WarmSnapshotTests(unittest.TestCase):
     def test_rejects_snapshot_in_checkout(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for marker in (".git", ".larp-root"):
+            for marker in (".git", ".fervor-root"):
                 (root / marker).touch()
                 with self.assertRaisesRegex(ValueError, "outside source checkouts"):
                     warm_snapshot.prepare_snapshot(root / "cache", [], warm_snapshot.Commands())

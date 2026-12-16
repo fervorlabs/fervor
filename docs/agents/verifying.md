@@ -4,7 +4,7 @@
 
 - Verify against the source, not a proxy. Read the content, not `git diff
   --stat`; a grep count is not a consumer count.
-- A claim about larp's code (a function, a feature, a crate, a line) is
+- A claim about fervor's code (a function, a feature, a crate, a line) is
   checked against current `main` before it goes into a PR, a doc or a review,
   and an example names things that exist.
 - Before relying on a check, ask whether it could have failed had the claim

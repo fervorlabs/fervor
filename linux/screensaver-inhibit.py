@@ -35,7 +35,7 @@ def main():
     try:
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         (cookie,) = bus.call_sync(
-            NAME, PATH, NAME, "Inhibit", GLib.Variant("(ss)", ("larp", reason)),
+            NAME, PATH, NAME, "Inhibit", GLib.Variant("(ss)", ("fervor", reason)),
             GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 5000, None).unpack()
     except GLib.Error as e:
         print(f"screensaver-inhibit: {e.message}", file=sys.stderr)

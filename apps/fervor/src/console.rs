@@ -76,7 +76,7 @@ pub fn plain(line: &str) -> String {
     out
 }
 
-/// One line of the log: `2026-12-15T10:44:06.271200Z  INFO larp_gpu::host: 47.6 fps, ...`
+/// One line of the log: `2026-12-15T10:44:06.271200Z  INFO fervor_gpu::host: 47.6 fps, ...`
 /// becomes its time, its level and its message (the module left out).
 pub fn parse_line(raw: &str) -> Line {
     let line = plain(raw);
@@ -171,7 +171,7 @@ mod tests {
 
     #[test]
     fn a_log_line_reads_as_time_level_and_message() {
-        let raw = "\u{1b}[2m2026-12-15T10:44:06.271200Z\u{1b}[0m \u{1b}[32m INFO\u{1b}[0m \u{1b}[2mlarp_gpu::host\u{1b}[0m\u{1b}[2m:\u{1b}[0m 47.6 fps, 21.0 ms/frame";
+        let raw = "\u{1b}[2m2026-12-15T10:44:06.271200Z\u{1b}[0m \u{1b}[32m INFO\u{1b}[0m \u{1b}[2mfervor_gpu::host\u{1b}[0m\u{1b}[2m:\u{1b}[0m 47.6 fps, 21.0 ms/frame";
         let line = parse_line(raw);
         assert_eq!(line.time, "10:44:06");
         assert_eq!(line.level, Level::Info);
@@ -181,7 +181,7 @@ mod tests {
         assert!(!line.shown(Filter::Problems));
 
         let warn = parse_line(
-            "2026-12-15T10:44:00.231937Z  WARN larp_gpu::pipeline::make: pipelines: the listed creations could not be read",
+            "2026-12-15T10:44:00.231937Z  WARN fervor_gpu::pipeline::make: pipelines: the listed creations could not be read",
         );
         assert_eq!(warn.level, Level::Warn);
         assert!(warn.shown(Filter::Problems) && warn.shown(Filter::Shaders));
@@ -203,10 +203,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("logs")).unwrap();
         let log = dir.join("logs").join("play.log");
-        std::fs::write(&log, "larp           build 0.7.0\n").unwrap();
+        std::fs::write(&log, "fervor         build 0.7.0\n").unwrap();
         std::fs::write(
             dir.join("logs").join("play.log.err"),
-            "2026-12-15T10:44:06.271200Z  INFO larp_gpu::host: 47.6 fps\n",
+            "2026-12-15T10:44:06.271200Z  INFO fervor_gpu::host: 47.6 fps\n",
         )
         .unwrap();
         let lines = read(&log);

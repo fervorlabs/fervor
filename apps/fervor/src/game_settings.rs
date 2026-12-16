@@ -5,7 +5,7 @@
 //!
 //! ```text
 //! ; Upscaler mode. Render size while DLSS, FSR or DittoSR upscales, ...
-//! ; Values: default, native, ultra quality, quality, .... Takes effect at once. LARP_UPSCALER_SCALE wins over it.
+//! ; Values: default, native, ultra quality, quality, .... Takes effect at once. FERVOR_UPSCALER_SCALE wins over it.
 //! upscaler_mode = ultra quality
 //! ```
 //!
@@ -171,7 +171,7 @@ fn option_of(comment: &str, key: &str, value: &str) -> Option<GameOption> {
         }
         _ => String::new(),
     };
-    let env = rest.find("LARP_").map(|i| {
+    let env = rest.find("FERVOR_").map(|i| {
         rest[i..]
             .chars()
             .take_while(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || *c == '_')
@@ -319,15 +319,15 @@ mod tests {
 [picture]\r\n\
 \r\n\
 ; Resolution. Output size the title renders at: its window, its back buffers.\r\n\
-; Values: default, 3840x2160, 1920x1080. Takes effect at the next start (the title makes its window and back buffers at this size once, at start). LARP_RESOLUTION wins over it.\r\n\
+; Values: default, 3840x2160, 1920x1080. Takes effect at the next start (the title makes its window and back buffers at this size once, at start). FERVOR_RESOLUTION wins over it.\r\n\
 resolution = default\r\n\
 \r\n\
 ; Upscaler mode. Render size while DLSS, FSR or DittoSR upscales, each side as a part of the output's: native 1, ultra quality 0.77.\r\n\
-; Values: default, native, ultra quality, quality. Takes effect at once: the title makes its renderer's resources again. LARP_UPSCALER_SCALE wins over it.\r\n\
+; Values: default, native, ultra quality, quality. Takes effect at once: the title makes its renderer's resources again. FERVOR_UPSCALER_SCALE wins over it.\r\n\
 upscaler_mode = ultra quality\r\n\
 \r\n\
 ; Exposure (EV). Live brightness offset in EV for the finished picture (-2.0 to +2.0 EV). Works immediately without restarting.\r\n\
-; Values: default, -2.0, -0.25, 0.0, +0.25, +2.0. Takes effect at once. LARP_EXPOSURE wins over it.\r\n\
+; Values: default, -2.0, -0.25, 0.0, +0.25, +2.0. Takes effect at once. FERVOR_EXPOSURE wins over it.\r\n\
 exposure = default ; mine\r\n\
 \r\n\
 [untested]\r\n\
@@ -340,14 +340,14 @@ directional_shadow_quality = low\r\n\
 [layer]\r\n\
 \r\n\
 ; Pipeline cache folder. Where compiled pipelines are kept.\r\n\
-; Values: default, a folder's path. Takes effect at the next start. LARP_PIPELINE_CACHE_DIR wins over it.\r\n\
+; Values: default, a folder's path. Takes effect at the next start. FERVOR_PIPELINE_CACHE_DIR wins over it.\r\n\
 pipeline_cache_dir = default\r\n\
 \r\n\
 ; Worker threads for background shader/pipeline compilation (the build at the menu,\r\n\
 ; above all after an update). `low` compiles more slowly on fewer threads.\r\n\
 ; Values: default (by processors and memory), low, medium, high, max, or a number\r\n\
-; (1 to 32). Takes effect at the next start. LARP_PRELOAD_THREADS wins over it\r\n\
-; (LARP_PRELOAD_CPU when that is unset).\r\n\
+; (1 to 32). Takes effect at the next start. FERVOR_PRELOAD_THREADS wins over it\r\n\
+; (FERVOR_PRELOAD_CPU when that is unset).\r\n\
 preload_threads = default\r\n";
 
     #[test]
@@ -364,7 +364,7 @@ preload_threads = default\r\n";
         assert_eq!(res.key, "resolution");
         assert_eq!(res.title, "Resolution");
         assert_eq!(res.values, ["default", "3840x2160", "1920x1080"]);
-        assert_eq!(res.env.as_deref(), Some("LARP_RESOLUTION"));
+        assert_eq!(res.env.as_deref(), Some("FERVOR_RESOLUTION"));
         assert!(res.at_next_start());
         assert_eq!(
             res.when,
@@ -394,7 +394,7 @@ preload_threads = default\r\n";
         );
         assert_eq!(
             layer.options[0].env.as_deref(),
-            Some("LARP_PRELOAD_THREADS")
+            Some("FERVOR_PRELOAD_THREADS")
         );
     }
 

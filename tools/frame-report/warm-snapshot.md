@@ -34,7 +34,7 @@ finished. Use ordinary files and directories so the wrapper can remove
 partial state without filesystem-specific privileges. The wrapper publishes a
 complete owner-only seed and serializes concurrent initial launches. It
 rejects symlink seed paths, existing directories without its private seed
-marker, and paths inside Git or LARP checkouts. Choose a new path when
+marker, and paths inside Git or FERVOR checkouts. Choose a new path when
 migrating an older seed.
 Preparation output goes to stderr so it stays out of the trial's stdout.
 

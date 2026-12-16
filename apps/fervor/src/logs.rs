@@ -1,5 +1,5 @@
 //! A short summary of the last session from `logs\play.log`: the frame rate
-//! in the world, from the minute lines larp's session watch writes
+//! in the world, from the minute lines fervor's session watch writes
 //! ("session watch ...: minute N: in the world 27.1 fps with ...").
 
 use std::path::Path;
@@ -34,7 +34,7 @@ pub fn parse(text: &str) -> Session {
     for raw in text.lines() {
         let line = plain(raw);
         if s.build.is_none()
-            && let Some(rest) = line.strip_prefix("larp ")
+            && let Some(rest) = line.strip_prefix("fervor ")
         {
             s.build = rest
                 .trim()
@@ -79,10 +79,10 @@ mod tests {
 
     #[test]
     fn reads_minutes_and_build_from_a_log_with_colour_codes() {
-        let log = "larp           build v1.3.1 (release line not named by the build), commit 01a5913403c7\n\
-                   2026-12-11T23:45:36Z \u{1b}[32m INFO\u{1b}[0m larp_gpu::sessionwatch: session watch (LARP_SESSION_WATCH=0 for none): minute 1: in the world 30.1 fps with 0.0 ms a frame\n\
-                   2026-12-11T23:46:37Z  INFO larp_gpu::sessionwatch: session watch: scene break 1 (3 s ...) and 20 s of the world since: before it 27.1 fps\n\
-                   2026-12-11T23:47:37Z  INFO larp_gpu::sessionwatch: session watch (LARP_SESSION_WATCH=0 for none): minute 2: in the world 22.6 fps with 0.0 ms a frame\n";
+        let log = "fervor         build v1.3.1 (release line not named by the build), commit 01a5913403c7\n\
+                   2026-12-11T23:45:36Z \u{1b}[32m INFO\u{1b}[0m fervor_gpu::sessionwatch: session watch (FERVOR_SESSION_WATCH=0 for none): minute 1: in the world 30.1 fps with 0.0 ms a frame\n\
+                   2026-12-11T23:46:37Z  INFO fervor_gpu::sessionwatch: session watch: scene break 1 (3 s ...) and 20 s of the world since: before it 27.1 fps\n\
+                   2026-12-11T23:47:37Z  INFO fervor_gpu::sessionwatch: session watch (FERVOR_SESSION_WATCH=0 for none): minute 2: in the world 22.6 fps with 0.0 ms a frame\n";
         let s = parse(log);
         assert_eq!(s.minutes, vec![30.1, 22.6]);
         assert_eq!(s.build.as_deref(), Some("v1.3.1"));

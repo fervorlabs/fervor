@@ -16,7 +16,7 @@ import compare
 
 def make_report(tag: str, **overrides) -> dict:
     report = {
-        "schema": "larp-measure-report@1",
+        "schema": "fervor-measure-report@1",
         "tag": tag,
         "utc": "2026-12-07T12:00:00Z",
         "scene_id": "town",
@@ -24,8 +24,8 @@ def make_report(tag: str, **overrides) -> dict:
         "status": "pass",
         "exit_code": 0,
         "identity": {
-            "larp_sha256": (tag[0] * 64),
-            "larp_name": tag,
+            "fervor_sha256": (tag[0] * 64),
+            "fervor_name": tag,
             "game_sha256": "a" * 64,
             "save_sha256": "b" * 64,
             "settings_sha256": "c" * 64,
@@ -139,13 +139,13 @@ class CompareTests(unittest.TestCase):
         baseline = make_report("baseline")
         candidate = make_report("candidate")
         candidate["identity"]["options_sha256"] = "f" * 64
-        candidate["env"] = {"LARP_COPY_MEMO": "0"}
+        candidate["env"] = {"FERVOR_COPY_MEMO": "0"}
 
         result = compare.compare_reports(baseline, candidate)
 
         self.assertTrue(result["comparable"])
         self.assertTrue(any("options hash differs" in item for item in result["warnings"]))
-        self.assertTrue(any("LARP_COPY_MEMO" in item for item in result["warnings"]))
+        self.assertTrue(any("FERVOR_COPY_MEMO" in item for item in result["warnings"]))
 
     def test_resource_metrics_do_not_decide_performance_verdict(self):
         baseline = make_report("baseline")
@@ -252,7 +252,7 @@ class CompareTests(unittest.TestCase):
                     compare.compare_reports(baseline, candidate, threshold_percent=threshold)
 
     def test_cli_refuses_to_overwrite_input_report(self):
-        with tempfile.TemporaryDirectory(prefix="larp-compare-test-") as temp:
+        with tempfile.TemporaryDirectory(prefix="fervor-compare-test-") as temp:
             directory = Path(temp)
             baseline_path = directory / "before.report.json"
             candidate_path = directory / "after.report.json"
@@ -292,7 +292,7 @@ class CompareTests(unittest.TestCase):
                     self.assertEqual(path.read_bytes(), contents)
 
     def test_cli_writes_json_and_markdown(self):
-        with tempfile.TemporaryDirectory(prefix="larp-compare-test-") as temp:
+        with tempfile.TemporaryDirectory(prefix="fervor-compare-test-") as temp:
             directory = Path(temp)
             baseline_path = directory / "before.report.json"
             candidate_path = directory / "after.report.json"

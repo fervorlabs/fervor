@@ -107,7 +107,7 @@ printf 'y\ny\ny\n' > "$WORK/yes"
 
 # prefix <name> [nodll] : an initialized prefix, as in linux/tests/inhibit-idle.sh,
 # holding a working native compiler (1,000,000 bytes, neither Wine's builtin
-# nor the 2013 DLL) unless `nodll`. Sets $DATA (LARP_HOME) and $PFX (the
+# nor the 2013 DLL) unless `nodll`. Sets $DATA (FERVOR_HOME) and $PFX (the
 # Wine prefix setup.sh hands winetricks).
 prefix() {
   DATA="$WORK/data-$1"
@@ -133,8 +133,8 @@ run_setup() {
   shift
   LOG="$WORK/log-$name"
   mkdir -p "$LOG"
-  env -i PATH="$BIN" HOME="$WORK/home" LARP_HOME="$DATA" \
-    LARP_LINUX_CONFIG=/dev/null LARP_NO_NIX_AUTO=1 LARP_LINUX_GPU=amd \
+  env -i PATH="$BIN" HOME="$WORK/home" FERVOR_HOME="$DATA" \
+    FERVOR_LINUX_CONFIG=/dev/null FERVOR_NO_NIX_AUTO=1 FERVOR_LINUX_GPU=amd \
     PROTONPATH="$WORK/proton" LOG="$LOG" \
     "${envs[@]}" \
     bash "$REL/linux/setup.sh" --skip-fsr "$@" < "$WORK/yes" > "$LOG/out" 2> "$LOG/err"

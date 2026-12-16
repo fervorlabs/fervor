@@ -30,19 +30,19 @@ EOF
 chmod +x "$BIN/umu-run" "$BIN/xset"
 
 REL="$WORK/rel"
-mkdir -p "$REL/linux" "$REL/bin" "$WORK/proton" "$WORK/game" "$WORK/home/larp/pfx/pfx"
+mkdir -p "$REL/linux" "$REL/bin" "$WORK/proton" "$WORK/game" "$WORK/home/fervor/pfx/pfx"
 cp "$LINUX_SRC/run.sh" "$LINUX_SRC/common.sh" "$REL/linux/"
-printf 'binary\n' > "$REL/bin/larp.exe"
+printf 'binary\n' > "$REL/bin/fervor-engine.exe"
 printf 'proton\n' > "$WORK/proton/proton"
 chmod +x "$WORK/proton/proton"
 printf 'exe\n' > "$WORK/game/game_scarlett_master.exe"
-printf 'reg\n' > "$WORK/home/larp/pfx/pfx/system.reg"
+printf 'reg\n' > "$WORK/home/fervor/pfx/pfx/system.reg"
 
 LOG="$WORK/log"
 mkdir -p "$LOG"
-env -i PATH="$BIN:/usr/bin" HOME="$WORK/home" LARP_HOME="$WORK/home/larp" \
-  LARP_LINUX_CONFIG=/dev/null LARP_NO_NIX_AUTO=1 LARP_LINUX_GPU=amd \
-  LARP_LINUX_INHIBIT_IDLE=0 PROTONPATH="$WORK/proton" LOG="$LOG" \
+env -i PATH="$BIN:/usr/bin" HOME="$WORK/home" FERVOR_HOME="$WORK/home/fervor" \
+  FERVOR_LINUX_CONFIG=/dev/null FERVOR_NO_NIX_AUTO=1 FERVOR_LINUX_GPU=amd \
+  FERVOR_LINUX_INHIBIT_IDLE=0 PROTONPATH="$WORK/proton" LOG="$LOG" \
   bash "$REL/linux/run.sh" --no-tail "$WORK/game/game_scarlett_master.exe" \
   > "$LOG/out" 2> "$LOG/err"
 

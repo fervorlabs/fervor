@@ -18,14 +18,14 @@ class LinuxZipPermissionsTests(unittest.TestCase):
             if include_scripts:
                 entries.extend(
                     [
-                        ("Larp/linux/setup.sh", b"#!/usr/bin/env bash\n"),
-                        ("Larp/linux/tests/check.sh", b"#!/usr/bin/env bash\n"),
+                        ("Fervor/linux/setup.sh", b"#!/usr/bin/env bash\n"),
+                        ("Fervor/linux/tests/check.sh", b"#!/usr/bin/env bash\n"),
                     ]
                 )
             entries.extend(
                 [
-                    ("Larp/README.txt", b"release package\n"),
-                    ("Larp/tools/release.sh", b"#!/usr/bin/env bash\n"),
+                    ("Fervor/README.txt", b"release package\n"),
+                    ("Fervor/tools/release.sh", b"#!/usr/bin/env bash\n"),
                 ]
             )
             for name, data in entries:
@@ -56,19 +56,19 @@ class LinuxZipPermissionsTests(unittest.TestCase):
             self.assertEqual(changed, 2)
             self.assertEqual(check_archive(path), [])
             with zipfile.ZipFile(path) as archive:
-                for name in ("Larp/linux/setup.sh", "Larp/linux/tests/check.sh"):
+                for name in ("Fervor/linux/setup.sh", "Fervor/linux/tests/check.sh"):
                     info = archive.getinfo(name)
                     mode = info.external_attr >> 16
                     self.assertEqual(info.create_system, 3)
                     self.assertEqual(stat.S_IFMT(mode), stat.S_IFREG)
                     self.assertEqual(stat.S_IMODE(mode), 0o755)
-                readme = archive.getinfo("Larp/README.txt")
+                readme = archive.getinfo("Fervor/README.txt")
                 self.assertEqual(readme.create_system, 0)
                 self.assertEqual(readme.external_attr, (stat.S_IFREG | 0o755) << 16)
-                self.assertEqual(archive.read("Larp/README.txt"), b"release package\n")
-                unrelated_script = archive.getinfo("Larp/tools/release.sh")
+                self.assertEqual(archive.read("Fervor/README.txt"), b"release package\n")
+                unrelated_script = archive.getinfo("Fervor/tools/release.sh")
                 self.assertEqual(unrelated_script.create_system, 0)
-                self.assertEqual(archive.read("Larp/tools/release.sh"), b"#!/usr/bin/env bash\n")
+                self.assertEqual(archive.read("Fervor/tools/release.sh"), b"#!/usr/bin/env bash\n")
                 self.assertEqual(archive.comment, b"release archive comment")
 
     def test_fix_ignores_directory_with_sh_suffix(self) -> None:
@@ -76,7 +76,7 @@ class LinuxZipPermissionsTests(unittest.TestCase):
             path = Path(directory) / "release.zip"
             self.make_archive(path)
             with zipfile.ZipFile(path, "a") as archive:
-                folder = zipfile.ZipInfo("Larp/linux/folder.sh/")
+                folder = zipfile.ZipInfo("Fervor/linux/folder.sh/")
                 folder.create_system = 3
                 folder.external_attr = (stat.S_IFDIR | 0o755) << 16 | 0x10
                 archive.writestr(folder, b"")
@@ -84,7 +84,7 @@ class LinuxZipPermissionsTests(unittest.TestCase):
             self.assertEqual(fix_archive(path), 2)
             self.assertEqual(check_archive(path), [])
             with zipfile.ZipFile(path) as archive:
-                folder = archive.getinfo("Larp/linux/folder.sh/")
+                folder = archive.getinfo("Fervor/linux/folder.sh/")
                 self.assertTrue(folder.is_dir())
                 self.assertEqual(folder.create_system, 3)
                 self.assertEqual(stat.S_IFMT(folder.external_attr >> 16), stat.S_IFDIR)
@@ -95,10 +95,10 @@ class LinuxZipPermissionsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "linux-UPDATE.zip"
             names = (
-                "Larp/linux/build.sh",
-                "Larp/linux/common.sh",
-                "Larp/linux/run.sh",
-                "Larp/linux/setup.sh",
+                "Fervor/linux/build.sh",
+                "Fervor/linux/common.sh",
+                "Fervor/linux/run.sh",
+                "Fervor/linux/setup.sh",
             )
             with zipfile.ZipFile(path, "w") as archive:
                 for name in names:
@@ -124,11 +124,11 @@ class LinuxZipPermissionsTests(unittest.TestCase):
             path = Path(directory) / "release.zip"
             self.make_archive(path)
             unsafe_names = (
-                "Larp/linux/../../outside.sh",
-                "/Larp/linux/absolute.sh",
-                "C:/Larp/linux/drive-absolute.sh",
-                "C:Larp/linux/drive-relative.sh",
-                "//server/share/Larp/linux/unc.sh",
+                "Fervor/linux/../../outside.sh",
+                "/Fervor/linux/absolute.sh",
+                "C:/Fervor/linux/drive-absolute.sh",
+                "C:Fervor/linux/drive-relative.sh",
+                "//server/share/Fervor/linux/unc.sh",
             )
             with zipfile.ZipFile(path, "a") as archive:
                 for name in unsafe_names:
@@ -151,7 +151,7 @@ class LinuxZipPermissionsTests(unittest.TestCase):
             path = Path(directory) / "release.zip"
             self.make_archive(path)
             with zipfile.ZipFile(path, "a") as archive:
-                traversal = zipfile.ZipInfo("Larp/linux/../../outside.sh")
+                traversal = zipfile.ZipInfo("Fervor/linux/../../outside.sh")
                 traversal.create_system = 0
                 traversal.external_attr = (stat.S_IFREG | 0o644) << 16
                 archive.writestr(traversal, b"#!/usr/bin/env bash\n")
@@ -186,11 +186,11 @@ class LinuxZipPermissionsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "release.zip"
             with zipfile.ZipFile(path, "w") as archive:
-                link = zipfile.ZipInfo("Larp/linux/setup.sh")
+                link = zipfile.ZipInfo("Fervor/linux/setup.sh")
                 link.create_system = 3
                 link.external_attr = (stat.S_IFLNK | 0o777) << 16
                 archive.writestr(link, b"real.sh")
-                target = zipfile.ZipInfo("Larp/linux/real.sh")
+                target = zipfile.ZipInfo("Fervor/linux/real.sh")
                 target.create_system = 3
                 target.external_attr = (stat.S_IFREG | 0o755) << 16
                 archive.writestr(target, b"#!/usr/bin/env bash\n")

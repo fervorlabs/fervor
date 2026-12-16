@@ -26,7 +26,7 @@ def text_of(path: Path, encoding: str) -> str:
 
 class AnalyzeTests(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory(prefix="larp-analyze-test-")
+        self._tmp = tempfile.TemporaryDirectory(prefix="fervor-analyze-test-")
         self.addCleanup(self._tmp.cleanup)
         self.dir = Path(self._tmp.name)
 
@@ -207,8 +207,8 @@ class AnalyzeTests(unittest.TestCase):
         self.assertAlmostEqual(report["capture"]["seconds"], 300.0, places=6)
 
     def test_unusable_time_column_falls_back_to_gaps(self):
-        lines = [support.CSV_HEADER, "larp.exe,1234,0x12345678,Hardware,NA,not-a-time"]
-        lines += ["larp.exe,1234,0x12345678,Hardware,500.0,not-a-time"] * 600
+        lines = [support.CSV_HEADER, "fervor-engine.exe,1234,0x12345678,Hardware,NA,not-a-time"]
+        lines += ["fervor-engine.exe,1234,0x12345678,Hardware,500.0,not-a-time"] * 600
         summary = support.make_summary()
         del summary["seconds"]
         code, report, _, _ = self.run_case(summary=summary, csv_text="\n".join(lines) + "\n",
@@ -249,12 +249,12 @@ class AnalyzeTests(unittest.TestCase):
         self.assertEqual(report["status"], "inconclusive")
         self.assertIn("csv_malformed", report["flags"])
 
-    def test_gpu_is_the_adapter_larp_ran_on(self):
-        line = ("2026-12-06T12:00:01.000000Z \x1b[32m INFO\x1b[0m \x1b[2mlarp_gpu::host\x1b[0m\x1b[2m:\x1b[0m host device: "
+    def test_gpu_is_the_adapter_fervor_ran_on(self):
+        line = ("2026-12-06T12:00:01.000000Z \x1b[32m INFO\x1b[0m \x1b[2mfervor_gpu::host\x1b[0m\x1b[2m:\x1b[0m host device: "
                 "selected high-performance adapter \x1b[3madapter\x1b[0m\x1b[2m=\x1b[0mAMD Radeon RX 7600 "
                 "\x1b[3mvendor\x1b[0m\x1b[2m=\x1b[0m0x1002 \x1b[3mvram_mb\x1b[0m\x1b[2m=\x1b[0m8176\n")
         _, report, _, _ = self.run_case(log_text=line + support.GOOD_LOG)
-        # nvidia-smi's GPU (the fake host's) is not the one larp used, so its driver is not this GPU's either.
+        # nvidia-smi's GPU (the fake host's) is not the one fervor used, so its driver is not this GPU's either.
         self.assertEqual(report["host"]["gpu"], "AMD Radeon RX 7600")
         self.assertIsNone(report["host"]["driver"])
         same = line.replace("AMD Radeon RX 7600", "Test GPU")
@@ -263,8 +263,8 @@ class AnalyzeTests(unittest.TestCase):
         _, report, _, _ = self.run_case()
         self.assertEqual(report["host"]["gpu"], "Test GPU")
 
-    def test_gpu_and_driver_come_from_larps_gpu_line(self):
-        # host.rs card_line's own test strings; larp prints this line for the device's card on every path,
+    def test_gpu_and_driver_come_from_fervors_gpu_line(self):
+        # host.rs card_line's own test strings; fervor prints this line for the device's card on every path,
         # the default-adapter fallback (no adapter trace) included.
         nvidia = ("gpu            NVIDIA GeForce RTX 5060 Laptop GPU (vendor 0x10de, device 0x2d19), driver 32.0.15.9144 "
                   "(NVIDIA 591.44), 7899 MB of its own memory, the system's budget for this process 7131 MB\n")
@@ -272,7 +272,7 @@ class AnalyzeTests(unittest.TestCase):
                "16368 MB of its own memory, budget not given by the system\n")
         unknown = ("gpu            Test GPU (vendor 0x10de, device 0x2d19), driver version not given by the system, "
                    "7899 MB of its own memory, budget not given by the system\n")
-        trace = ("2026-12-06T12:00:01Z INFO larp_gpu::host: host device: selected high-performance adapter "
+        trace = ("2026-12-06T12:00:01Z INFO fervor_gpu::host: host device: selected high-performance adapter "
                  "adapter=AMD Radeon RX 7600 vendor=0x1002 vram_mb=8176\n")
         for log, gpu, driver in (
             (nvidia, "NVIDIA GeForce RTX 5060 Laptop GPU", "591.44"),
@@ -289,8 +289,8 @@ class AnalyzeTests(unittest.TestCase):
                 self.assertEqual(report["host"]["driver"], driver)
 
     def test_w3_adapter_not_named_fallback_is_unknown(self):
-        # host.rs say_card's None path: larp says it does not know its card, so nvidia-smi's GPU must not
-        # be substituted for the (unknown) one larp ran on.
+        # host.rs say_card's None path: fervor says it does not know its card, so nvidia-smi's GPU must not
+        # be substituted for the (unknown) one fervor ran on.
         fallback = "gpu            the adapter of the host device is not named by the system\n"
         nvidia = ("gpu            NVIDIA GeForce RTX 5060 Laptop GPU (vendor 0x10de, device 0x2d19), driver 32.0.15.9144 "
                   "(NVIDIA 591.44), 7899 MB of its own memory\n")
@@ -333,7 +333,7 @@ class AnalyzeTests(unittest.TestCase):
                 "(NVIDIA 591.44), 7899 MB of its own memory, the system's budget for this process 7131 MB")
         amd = ("gpu            AMD Radeon RX 7800 XT (vendor 0x1002, device 0x747e), driver 31.0.24033.1003, "
                "16368 MB of its own memory, budget not given by the system")
-        adapter_line = ("2026-12-06T12:00:01Z INFO larp_gpu::host: host device: selected high-performance adapter "
+        adapter_line = ("2026-12-06T12:00:01Z INFO fervor_gpu::host: host device: selected high-performance adapter "
                         "adapter=AMD Radeon RX 7600 vendor=0x1002 vram_mb=8176")
 
         def hard(line, width):
@@ -385,14 +385,14 @@ class AnalyzeTests(unittest.TestCase):
         self.assertIn("crash", report["flags"])
         self.assertEqual(report["capture"]["title_exit_code"], -1073741819)
 
-    def test_crash_exit_code_as_larp_logs_it(self):
-        # The lines larp writes (larp-hle's kernel module), coloured as a redirected log keeps them.
+    def test_crash_exit_code_as_fervor_logs_it(self):
+        # The lines fervor writes (fervor-hle's kernel module), coloured as a redirected log keeps them.
         for line, expected in (
-            "2026-12-06T12:00:30.000000Z \x1b[32m INFO\x1b[0m \x1b[2mlarp_hle::modules::kernel\x1b[0m\x1b[2m:\x1b[0m "
+            "2026-12-06T12:00:30.000000Z \x1b[32m INFO\x1b[0m \x1b[2mfervor_hle::modules::kernel\x1b[0m\x1b[2m:\x1b[0m "
             "title: exits \x1b[3mcode\x1b[0m\x1b[2m=\x1b[0m-1073741819 \x1b[3mfrom\x1b[0m\x1b[2m=\x1b[0mtitle+0x1234\n",
             -1073741819,
         ), (
-            "2026-12-06T12:00:30.000000Z  INFO larp_hle::modules::kernel: title: terminates the process "
+            "2026-12-06T12:00:30.000000Z  INFO fervor_hle::modules::kernel: title: terminates the process "
             "code=3221226505 from=title+0x1234\n",
             -1073740791,
         ):
@@ -415,22 +415,22 @@ class AnalyzeTests(unittest.TestCase):
             warning = json.loads(path.read_text(encoding="utf-8"))["messages"].get("advisor.nv_heap_warn")
             if warning is None:  # Untranslated messages use the English catalog.
                 continue
-            for prefix in ("", "larp.exe : ", ".\\larp.exe : "):
+            for prefix in ("", "fervor-engine.exe : ", ".\\fervor-engine.exe : "):
                 with self.subTest(locale=path.stem, prefix=prefix):
                     code, report, _, _ = self.run_case(log_text=prefix + warning + "\n" + support.GOOD_LOG)
                     self.assertEqual(code, 0)
                     self.assertNotIn("device_removed", report["flags"])
 
     def test_real_removal_after_shader_heap_advice(self):
-        log = "larp.exe : [advisor] NVIDIA shader heap is at default 512 MiB (can cause 0x887A0005 Device Lost crashes).\n"
+        log = "fervor-engine.exe : [advisor] NVIDIA shader heap is at default 512 MiB (can cause 0x887A0005 Device Lost crashes).\n"
         code, report, _, _ = self.run_case(log_text=log + support.GOOD_LOG + "ERROR Present failed: 0x887A0005\n")
         self.assertEqual(code, 1)
         self.assertIn("device_removed", report["flags"])
 
     def test_powershell_wrapped_advice_with_repeated_hresult(self):
-        lines = [r".\larp.exe : [advisor] Le tas de shaders NVIDIA est à 512 Mio par défaut",
+        lines = [r".\fervor-engine.exe : [advisor] Le tas de shaders NVIDIA est à 512 Mio par défaut",
                  "(risque de plantage Device Lost 0x887A0005).", "At launch.ps1:3 char:1",
-                 r"+ .\larp.exe 2>&1 | Tee-Object", "+ ~~~~~~~~~",
+                 r"+ .\fervor-engine.exe 2>&1 | Tee-Object", "+ ~~~~~~~~~",
                  "    + CategoryInfo          : NotSpecified: ([advisor] Le ta...st 0x887A0005).:String) [], RemoteException",
                  "    + FullyQualifiedErrorId : NativeCommandError", ""]
         for sep in ("\n", "\r\n"):
@@ -438,11 +438,11 @@ class AnalyzeTests(unittest.TestCase):
             self.assertFalse(analyze.parse_log_text(log)["device_removed"])
             self.assertTrue(analyze.parse_log_text(log + "Present failed: 0x887A0005")["device_removed"])
 
-    def test_device_removal_in_larp_gpu_wording(self):
+    def test_device_removal_in_fervor_gpu_wording(self):
         for line in (
-            "2026-12-06T12:00:30.000000Z ERROR larp_gpu::draw: host device: removed while buffer views of the heap "
+            "2026-12-06T12:00:30.000000Z ERROR fervor_gpu::draw: host device: removed while buffer views of the heap "
             "were made; one of: [] why=\"The GPU device instance has been reset (0x887A0007)\" slot=12\n",
-            "2026-12-06T12:00:30.000000Z ERROR larp_gpu::host: device removal: 3 flights sent ahead\n",
+            "2026-12-06T12:00:30.000000Z ERROR fervor_gpu::host: device removal: 3 flights sent ahead\n",
         ):
             with self.subTest(line=line):
                 code, report, _, _ = self.run_case(log_text=support.GOOD_LOG + line)
@@ -458,10 +458,10 @@ class AnalyzeTests(unittest.TestCase):
 
     def test_title_abort_or_terminate_is_crash(self):
         for line in (
-            "2026-12-06T12:00:30.000000Z ERROR larp_hle::modules::kernel: title: aborts from=title+0x1234\n",
-            "2026-12-06T12:00:30.000000Z ERROR larp_hle::modules::kernel: title: calls terminate from=title+0x1234\n",
+            "2026-12-06T12:00:30.000000Z ERROR fervor_hle::modules::kernel: title: aborts from=title+0x1234\n",
+            "2026-12-06T12:00:30.000000Z ERROR fervor_hle::modules::kernel: title: calls terminate from=title+0x1234\n",
             (
-                "2026-12-06T12:00:30.000000Z ERROR larp_hle::modules::kernel: title: passed an invalid parameter "
+                "2026-12-06T12:00:30.000000Z ERROR fervor_hle::modules::kernel: title: passed an invalid parameter "
                 "from=title+0x1234\n"
             ),
             # An abort inside a host DLL is logged only by the SIGABRT handler, as plain stderr text.
@@ -477,14 +477,14 @@ class AnalyzeTests(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertIn("crash", report["flags"])
 
-    def test_larp_ending_the_process_itself_is_crash(self):
+    def test_fervor_ending_the_process_itself_is_crash(self):
         # The process ends with no title exit line: a host GPU failure's TerminateProcess, and the `abort` of a
         # trapped unimplemented import or a lost hook return address. Their stderr lines are all the log keeps.
         for line in (
-            "larp: host GPU failure: no thread to land submissions sent ahead: Access is denied. (os error 5)\n",
-            "larp: unimplemented import xapi.dll!XFoo called\n",
+            "fervor: host GPU failure: no thread to land submissions sent ahead: Access is denied. (os error 5)\n",
+            "fervor: unimplemented import xapi.dll!XFoo called\n",
             (
-                "larp: the map mouse hook returned on thread title-7 with no call of it pending "
+                "fervor: the map mouse hook returned on thread title-7 with no call of it pending "
                 "(its return address is lost); ending\n"
             ),
         ):
@@ -495,19 +495,19 @@ class AnalyzeTests(unittest.TestCase):
                 self.assertIn("crash", report["flags"])
 
     def test_unhandled_exception_is_crash(self):
-        log = support.GOOD_LOG + "2026-12-06T12:00:30.000000Z ERROR larp: unhandled exception 0xe06d7363\n"
+        log = support.GOOD_LOG + "2026-12-06T12:00:30.000000Z ERROR fervor: unhandled exception 0xe06d7363\n"
         code, report, _, _ = self.run_case(log_text=log)
         self.assertEqual(code, 1)
         self.assertIn("crash", report["flags"])
 
     def test_first_chance_exception_alone_is_not_fail(self):
-        log = support.GOOD_LOG + "2026-12-06T12:00:30.000000Z INFO larp: first-chance exception 0xc0000005\n"
+        log = support.GOOD_LOG + "2026-12-06T12:00:30.000000Z INFO fervor: first-chance exception 0xc0000005\n"
         code, report, _, _ = self.run_case(log_text=log)
         self.assertEqual(code, 0)
         self.assertNotIn("crash", report["flags"])
 
     def test_panicked_is_crash(self):
-        log = support.GOOD_LOG + "2026-12-06T12:00:30.000000Z ERROR larp: title main thread panicked\n"
+        log = support.GOOD_LOG + "2026-12-06T12:00:30.000000Z ERROR fervor: title main thread panicked\n"
         code, report, _, _ = self.run_case(log_text=log)
         self.assertEqual(code, 1)
         self.assertIn("crash", report["flags"])
@@ -520,7 +520,7 @@ class AnalyzeTests(unittest.TestCase):
         self.assertEqual(report["capture"]["title_exit_code"], -1073741819)
 
     def test_every_fatal_exception_exit_code_is_crash(self):
-        # The exceptions larp-loader's crash handler treats as fatal (crash.rs `FATAL`) end the process with
+        # The exceptions fervor-loader's crash handler treats as fatal (crash.rs `FATAL`) end the process with
         # their NTSTATUS. A stack overflow often leaves no "unhandled exception" line (the handler has no stack
         # left to run on), so the exit code is the only sign of the crash.
         for status in (0xC0000005, 0xC000001D, 0xC0000096, 0xC0000094, 0xC00000FD, 0x80000003):
@@ -529,7 +529,7 @@ class AnalyzeTests(unittest.TestCase):
                 code, report, _, _ = self.run_case(summary=support.make_summary(title_exit_code=signed))
                 self.assertEqual(code, 1)
                 self.assertIn("crash", report["flags"])
-                line = f"2026-12-06T12:00:30.000000Z  INFO larp_hle::modules::kernel: title: terminates the process code={status} from=title+0x1234\n"
+                line = f"2026-12-06T12:00:30.000000Z  INFO fervor_hle::modules::kernel: title: terminates the process code={status} from=title+0x1234\n"
                 code, report, _, _ = self.run_case(log_text=support.GOOD_LOG.replace("title exited with 0\n", "") + line)
                 self.assertEqual(code, 1)
                 self.assertIn("crash", report["flags"])
@@ -606,7 +606,7 @@ class AnalyzeTests(unittest.TestCase):
         self.assertIn("empty", report["flags"])
 
     def test_missing_frame_time_column(self):
-        csv_text = "Application,ProcessID,TimeInMs\nlarp.exe,1234,0.0\nlarp.exe,1234,16.7\n"
+        csv_text = "Application,ProcessID,TimeInMs\nfervor-engine.exe,1234,0.0\nfervor-engine.exe,1234,16.7\n"
         code, report, _, _ = self.run_case(csv_text=csv_text)
         self.assertEqual(code, 2)
         self.assertIn("missing_msbetweenpresents", report["flags"])
@@ -684,12 +684,12 @@ class AnalyzeTests(unittest.TestCase):
 
     def test_redaction_of_paths_emails_usernames_hosts_ips(self):
         summary = support.make_summary(
-            larp=r"C:\Users\Alice\builds\larp.exe",
+            fervor=r"C:\Users\Alice\builds\fervor-engine.exe",
             env={
-                "LARP_DATA_DIR": r"D:\larp-measure\data",
-                "LARP_CONTACT": "alice@example.com",
-                "LARP_SHARE": r"\\fileserver\share\data",
-                "LARP_UPSCALER": "dlss",
+                "FERVOR_DATA_DIR": r"D:\fervor-measure\data",
+                "FERVOR_CONTACT": "alice@example.com",
+                "FERVOR_SHARE": r"\\fileserver\share\data",
+                "FERVOR_UPSCALER": "dlss",
             },
             extra_args=r"--note 192.168.1.50 TESTHOST C:\Users\Alice\secret",
         )
@@ -699,16 +699,16 @@ class AnalyzeTests(unittest.TestCase):
         for leak in ("Alice", "example.com", "192.168.1.50", "TESTHOST", "fileserver"):
             self.assertNotIn(leak, text)
             self.assertNotIn(leak, md)
-        # The env path is gone (JSON-escaped form); "larp-measure" alone also
+        # The env path is gone (JSON-escaped form); "fervor-measure" alone also
         # occurs in the schema id, so check the full path fragment.
-        self.assertNotIn("larp-measure\\\\data", text)
+        self.assertNotIn("fervor-measure\\\\data", text)
         self.assertNotIn("C:\\\\", text)  # no absolute drive paths, even JSON-escaped
         self.assertNotIn("\\\\\\\\", text)  # no UNC paths
-        self.assertEqual(report["env"]["LARP_DATA_DIR"], "<PATH>")
-        self.assertEqual(report["env"]["LARP_CONTACT"], "<EMAIL>")
-        self.assertEqual(report["env"]["LARP_SHARE"], "<UNC>")
-        self.assertEqual(report["env"]["LARP_UPSCALER"], "dlss")
-        self.assertEqual(report["identity"]["larp_name"], "larp.exe")
+        self.assertEqual(report["env"]["FERVOR_DATA_DIR"], "<PATH>")
+        self.assertEqual(report["env"]["FERVOR_CONTACT"], "<EMAIL>")
+        self.assertEqual(report["env"]["FERVOR_SHARE"], "<UNC>")
+        self.assertEqual(report["env"]["FERVOR_UPSCALER"], "dlss")
+        self.assertEqual(report["identity"]["fervor_name"], "fervor-engine.exe")
         self.assertIn("<IP>", report["extra_args"])
         self.assertIn("<HOST>", report["extra_args"])
         self.assertIn("<USER>", report["extra_args"])
@@ -723,15 +723,15 @@ class AnalyzeTests(unittest.TestCase):
 
     def test_posix_paths_are_redacted(self):
         cases = {
-            "/home/alice/larp/data": "<USER>",
-            "/Users/alice/Library/larp": "<USER>",
-            "/mnt/c/Users/alice/larp": "<USER>",
+            "/home/alice/fervor/data": "<USER>",
+            "/Users/alice/Library/fervor": "<USER>",
+            "/mnt/c/Users/alice/fervor": "<USER>",
             "/var/home/alice": "<USER>",
-            "/root/.cache/larp": "<USER>",
-            "/opt/larp/bin/larp": "<PATH>",
+            "/root/.cache/fervor": "<USER>",
+            "/opt/fervor/bin/fervor": "<PATH>",
             "file:///home/alice/run.log": "<PATH>",
             "--cache /home/alice/cache --x": "--cache <USER> --x",
-            "LARP_DATA_DIR=/srv/larp/data": "LARP_DATA_DIR=<PATH>",
+            "FERVOR_DATA_DIR=/srv/fervor/data": "FERVOR_DATA_DIR=<PATH>",
             "/home/alice/a -b/c --flag": "<USER> --flag",
             "--out=/home/alice/x --log /tmp/y": "--out=<USER> --log <PATH>",
         }
@@ -739,17 +739,17 @@ class AnalyzeTests(unittest.TestCase):
             self.assertEqual(analyze.redact(text), want, text)
 
     def test_profile_folders_with_separators_in_the_name_are_redacted_whole(self):
-        for text in (r"C:\Users\Smith,Jane\builds\larp.exe", r"C:\Users\a;b\x", r"C:\Users\Jane (work)\x",
-                     r"C:\Users\[jane]\x", "C:/Users/Smith,Jane/builds/larp.exe", r"C:\Users\Smith,Jane"):
+        for text in (r"C:\Users\Smith,Jane\builds\fervor-engine.exe", r"C:\Users\a;b\x", r"C:\Users\Jane (work)\x",
+                     r"C:\Users\[jane]\x", "C:/Users/Smith,Jane/builds/fervor-engine.exe", r"C:\Users\Smith,Jane"):
             out = analyze.redact(text)
             self.assertEqual(out, "<USER>", text)
 
     def test_an_apostrophe_in_a_name_does_not_end_the_path(self):
         cases = {
-            r"C:\Users\O'Brien\Larp\logs\play.log": "<USER>",
-            "C:/Users/O'Brien/Larp": "<USER>",
-            r"D:\Bob's Games\larp\cache": "<PATH>",
-            "/home/o'brien/larp/cache": "<USER>",
+            r"C:\Users\O'Brien\Fervor\logs\play.log": "<USER>",
+            "C:/Users/O'Brien/Fervor": "<USER>",
+            r"D:\Bob's Games\fervor\cache": "<PATH>",
+            "/home/o'brien/fervor/cache": "<USER>",
             # A quote that closes a quoted path still ends it.
             r"'C:\Users\alice\x' --next": "'<USER>' --next",
             r"log at 'D:\private\x'.": "log at '<PATH>'.",
@@ -762,9 +762,9 @@ class AnalyzeTests(unittest.TestCase):
 
     def test_absolute_paths_are_redacted_whole(self):
         cases = {
-            r"C:\Users\alice\Work\larp\capture.csv": "<USER>",
-            r"--out C:\Users\alice\Work\larp\capture.csv --next": "--out <USER> --next",
-            "C:/Users/alice/Work/larp/capture.csv": "<USER>",
+            r"C:\Users\alice\Work\fervor\capture.csv": "<USER>",
+            r"--out C:\Users\alice\Work\fervor\capture.csv --next": "--out <USER> --next",
+            "C:/Users/alice/Work/fervor/capture.csv": "<USER>",
             r"D:\private\project\capture.csv": "<PATH>",
             r"\\fileserver\share\project\capture.csv": "<UNC>",
         }
@@ -777,10 +777,10 @@ class AnalyzeTests(unittest.TestCase):
     def test_no_suffix_of_a_path_survives_punctuation_or_spaces(self):
         summary = support.make_summary(
             env={
-                "LARP_DATA_DIR": r"D:\private\project,secret\capture.csv",
-                "LARP_CACHE_DIR": r"C:\Users\alice\Work;confidential\capture.csv",
-                "LARP_SHADER_REPLACE": "/home/alice/My Documents/larp/cache",
-                "LARP_DLSS_PATH": r"E:\tools (x86)\dlss [old]\nvngx",
+                "FERVOR_DATA_DIR": r"D:\private\project,secret\capture.csv",
+                "FERVOR_CACHE_DIR": r"C:\Users\alice\Work;confidential\capture.csv",
+                "FERVOR_SHADER_REPLACE": "/home/alice/My Documents/fervor/cache",
+                "FERVOR_DLSS_PATH": r"E:\tools (x86)\dlss [old]\nvngx",
             },
             extra_args=r"--out D:\private\project,secret\capture.csv --log /home/alice/My Documents/run.log",
         )
@@ -789,38 +789,38 @@ class AnalyzeTests(unittest.TestCase):
         for leak in ("alice", "private", "secret", "confidential", "capture.csv", "Documents", "cache", "tools (x86)",
                      "dlss [old]", "run.log"):
             self.assertNotIn(leak, text)
-        self.assertEqual(report["env"]["LARP_DATA_DIR"], "<PATH>")
-        self.assertEqual(report["env"]["LARP_CACHE_DIR"], "<USER>")
-        self.assertEqual(report["env"]["LARP_SHADER_REPLACE"], "<USER>")
-        self.assertEqual(report["env"]["LARP_DLSS_PATH"], "<PATH>")
+        self.assertEqual(report["env"]["FERVOR_DATA_DIR"], "<PATH>")
+        self.assertEqual(report["env"]["FERVOR_CACHE_DIR"], "<USER>")
+        self.assertEqual(report["env"]["FERVOR_SHADER_REPLACE"], "<USER>")
+        self.assertEqual(report["env"]["FERVOR_DLSS_PATH"], "<PATH>")
 
     def test_relative_paths_urls_and_ratios_are_kept(self):
-        for text in ("tools/measure/out", "https://github.com/gamingwithhomie/larp/issues/663",
-                     "1/2 rate", "dlss", "./measure-out/main-1", "~/larp"):
+        for text in ("tools/measure/out", "https://github.com/gamingwithhomie/fervor/issues/663",
+                     "1/2 rate", "dlss", "./measure-out/main-1", "~/fervor"):
             self.assertEqual(analyze.redact(text), text)
 
     def test_posix_paths_in_env_and_args_are_redacted_in_the_report(self):
         summary = support.make_summary(
-            larp="/home/alice/larp/target/release/larp",
+            fervor="/home/alice/fervor/target/release/fervor-engine",
             env={
-                "LARP_DATA_DIR": "/home/alice/.local/share/larp",
-                "LARP_CACHE_DIR": "/Users/alice/Library/Caches/larp",
-                "LARP_SHADER_REPLACE": "/mnt/c/Users/alice/larp/shader-replace",
-                "LARP_UPSCALER": "dlss",
+                "FERVOR_DATA_DIR": "/home/alice/.local/share/fervor",
+                "FERVOR_CACHE_DIR": "/Users/alice/Library/Caches/fervor",
+                "FERVOR_SHADER_REPLACE": "/mnt/c/Users/alice/fervor/shader-replace",
+                "FERVOR_UPSCALER": "dlss",
             },
-            extra_args="--save /home/alice/saves/slot1 --see https://github.com/gamingwithhomie/larp",
+            extra_args="--save /home/alice/saves/slot1 --see https://github.com/gamingwithhomie/fervor",
         )
         code, report, md, paths = self.run_case(summary=summary)
         text = paths["report"].read_text(encoding="utf-8") + "\n" + (md or "")
         for leak in ("alice", "/home/", "/Users/", "/mnt/c"):
             self.assertNotIn(leak, text)
-        self.assertEqual(report["env"]["LARP_UPSCALER"], "dlss")
-        self.assertIn("https://github.com/gamingwithhomie/larp", text)
+        self.assertEqual(report["env"]["FERVOR_UPSCALER"], "dlss")
+        self.assertIn("https://github.com/gamingwithhomie/fervor", text)
 
     def test_forward_slash_paths_are_redacted(self):
         summary = support.make_summary(
-            larp="C:/Users/bob/builds/larp.exe",
-            env={"LARP_DATA_DIR": "C:/Users/bob/data", "LARP_GAME_DIR": "D:/game"},
+            fervor="C:/Users/bob/builds/fervor-engine.exe",
+            env={"FERVOR_DATA_DIR": "C:/Users/bob/data", "FERVOR_GAME_DIR": "D:/game"},
             extra_args="--cache C:/Users/bob/cache",
         )
         code, report, md, paths = self.run_case(summary=summary)
@@ -828,18 +828,18 @@ class AnalyzeTests(unittest.TestCase):
         text = paths["report"].read_text(encoding="utf-8") + "\n" + (md or "")
         for leak in ("bob", "C:/Users", "D:/game", "C:/Users/bob/cache"):
             self.assertNotIn(leak, text)
-        self.assertEqual(report["env"]["LARP_DATA_DIR"], "<USER>")
-        self.assertEqual(report["env"]["LARP_GAME_DIR"], "<PATH>")
+        self.assertEqual(report["env"]["FERVOR_DATA_DIR"], "<USER>")
+        self.assertEqual(report["env"]["FERVOR_GAME_DIR"], "<PATH>")
 
     def test_identity_hashes(self):
         files = {}
-        for name, data in (("larp.exe", b"larp binary"), ("game.exe", b"game binary"),
+        for name, data in (("fervor-engine.exe", b"fervor binary"), ("game.exe", b"game binary"),
                            ("save.bin", b"save data"), ("settings.ini", b"[settings]\n"),
                            ("options.ini", b"[options]\n"), ("PresentMon.exe", b"presentmon binary")):
             path = self.dir / name
             path.write_bytes(data)
             files[name] = path
-        summary = support.make_summary(larp=str(files["larp.exe"]))
+        summary = support.make_summary(fervor=str(files["fervor-engine.exe"]))
         paths = support.write_run(self.dir, summary=summary)
         code, report, _ = support.run_analyze(paths, args=[
             "--game", str(files["game.exe"]),
@@ -852,7 +852,7 @@ class AnalyzeTests(unittest.TestCase):
         self.assertEqual(code, 0)
         identity = report["identity"]
         expected = {
-            "larp_sha256": files["larp.exe"], "game_sha256": files["game.exe"],
+            "fervor_sha256": files["fervor-engine.exe"], "game_sha256": files["game.exe"],
             "save_sha256": files["save.bin"], "settings_sha256": files["settings.ini"],
             "options_sha256": files["options.ini"], "presentmon_sha256": files["PresentMon.exe"],
         }
@@ -870,7 +870,7 @@ class AnalyzeTests(unittest.TestCase):
         code, report, _, _ = self.run_case(args=["--game", str(self.dir / "absent.exe")])
         self.assertEqual(code, 0)
         self.assertIsNone(report["identity"]["game_sha256"])
-        self.assertIsNone(report["identity"]["larp_sha256"])  # fake path in the default summary
+        self.assertIsNone(report["identity"]["fervor_sha256"])  # fake path in the default summary
 
     # -- serialization guard -------------------------------------------------------
 
@@ -889,7 +889,7 @@ class AnalyzeTests(unittest.TestCase):
     def test_non_finite_metric_with_crash_stays_fail(self):
         summary = support.make_summary()
         summary["card_vram_mb"] = {"min": float("nan"), "median": 4200.0, "max": 4500.0}
-        log = support.GOOD_LOG + "2026-12-06T12:00:30.000000Z ERROR larp: unhandled exception 0xe06d7363\n"
+        log = support.GOOD_LOG + "2026-12-06T12:00:30.000000Z ERROR fervor: unhandled exception 0xe06d7363\n"
         paths = support.write_run(self.dir, summary=summary, log_text=log)
         code, report, _ = support.run_analyze(paths)
         self.assertEqual(code, 1)
@@ -910,7 +910,7 @@ class AnalyzeTests(unittest.TestCase):
             self.skipTest("jsonschema is not installed")
         cases = [
             ("pass", {}),
-            ("fail", {"log_text": support.GOOD_LOG + "2026-12-06T12:00:30.000000Z ERROR larp: unhandled exception 0xe06d7363\n"}),
+            ("fail", {"log_text": support.GOOD_LOG + "2026-12-06T12:00:30.000000Z ERROR fervor: unhandled exception 0xe06d7363\n"}),
             ("inconclusive", {"omit": ("csv",)}),
         ]
         schema = support.load_schema()
@@ -973,7 +973,7 @@ class AnalyzeTests(unittest.TestCase):
         ]
         for write_kwargs, expected_code, expected_status in cases:
             with self.subTest(status=expected_status):
-                sub = tempfile.TemporaryDirectory(prefix="larp-analyze-schema-")
+                sub = tempfile.TemporaryDirectory(prefix="fervor-analyze-schema-")
                 self.addCleanup(sub.cleanup)
                 paths = support.write_run(Path(sub.name), **write_kwargs)
                 code, report, _ = support.run_analyze(paths)

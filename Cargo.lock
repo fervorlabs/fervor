@@ -783,6 +783,155 @@ dependencies = [
 ]
 
 [[package]]
+name = "fervor-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-subscriber",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "fervor-engine"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "clap",
+ "fervor-core",
+ "fervor-game",
+ "fervor-gpu",
+ "fervor-hle",
+ "fervor-loader",
+ "fervor-pe",
+ "fervor-shader",
+ "fervor-tracy",
+ "iced-x86",
+ "memchr",
+ "mimalloc",
+ "tracing",
+ "walkdir",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "fervor-formats"
+version = "0.1.0"
+dependencies = [
+ "fast-bcpack",
+]
+
+[[package]]
+name = "fervor-game"
+version = "0.1.0"
+dependencies = [
+ "fervor-core",
+ "fervor-formats",
+ "fervor-loader",
+ "memchr",
+ "thiserror 2.0.21",
+ "tracing",
+ "windows-sys 0.61.2",
+ "zlib-rs",
+]
+
+[[package]]
+name = "fervor-gpu"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "cc",
+ "fervor-core",
+ "fervor-formats",
+ "fervor-gpu",
+ "fervor-pipeline",
+ "fervor-shader",
+ "fervor-tracy",
+ "loom",
+ "tracing",
+ "windows",
+ "windows-sys 0.61.2",
+ "zlib-rs",
+]
+
+[[package]]
+name = "fervor-hle"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "fervor-core",
+ "fervor-formats",
+ "fervor-game",
+ "fervor-gpu",
+ "fervor-loader",
+ "fervor-pe",
+ "fervor-tracy",
+ "opus-pure",
+ "tracing",
+ "windows",
+ "windows-sys 0.61.2",
+ "zlib-rs",
+]
+
+[[package]]
+name = "fervor-loader"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "fervor-core",
+ "fervor-pe",
+ "iced-x86",
+ "thiserror 2.0.21",
+ "tracing",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "fervor-pe"
+version = "0.1.0"
+dependencies = [
+ "object",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "fervor-pipeline"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "fervor-core",
+ "fervor-tracy",
+ "tracing",
+]
+
+[[package]]
+name = "fervor-shader"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "fervor-core",
+ "fervor-tracy",
+ "thiserror 2.0.21",
+ "windows",
+ "windows-sys 0.61.2",
+ "zlib-rs",
+]
+
+[[package]]
+name = "fervor-tracy"
+version = "0.1.0"
+dependencies = [
+ "tracy-client",
+ "tracy-client-sys",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1219,155 +1368,6 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
-]
-
-[[package]]
-name = "larp"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "clap",
- "iced-x86",
- "larp-core",
- "larp-game",
- "larp-gpu",
- "larp-hle",
- "larp-loader",
- "larp-pe",
- "larp-shader",
- "larp-tracy",
- "memchr",
- "mimalloc",
- "tracing",
- "walkdir",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "larp-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "thiserror 2.0.21",
- "tracing",
- "tracing-subscriber",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "larp-formats"
-version = "0.1.0"
-dependencies = [
- "fast-bcpack",
-]
-
-[[package]]
-name = "larp-game"
-version = "0.1.0"
-dependencies = [
- "larp-core",
- "larp-formats",
- "larp-loader",
- "memchr",
- "thiserror 2.0.21",
- "tracing",
- "windows-sys 0.61.2",
- "zlib-rs",
-]
-
-[[package]]
-name = "larp-gpu"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "cc",
- "larp-core",
- "larp-formats",
- "larp-gpu",
- "larp-pipeline",
- "larp-shader",
- "larp-tracy",
- "loom",
- "tracing",
- "windows",
- "windows-sys 0.61.2",
- "zlib-rs",
-]
-
-[[package]]
-name = "larp-hle"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "larp-core",
- "larp-formats",
- "larp-game",
- "larp-gpu",
- "larp-loader",
- "larp-pe",
- "larp-tracy",
- "opus-pure",
- "tracing",
- "windows",
- "windows-sys 0.61.2",
- "zlib-rs",
-]
-
-[[package]]
-name = "larp-loader"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "iced-x86",
- "larp-core",
- "larp-pe",
- "thiserror 2.0.21",
- "tracing",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "larp-pe"
-version = "0.1.0"
-dependencies = [
- "object",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "larp-pipeline"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "larp-core",
- "larp-tracy",
- "tracing",
-]
-
-[[package]]
-name = "larp-shader"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "larp-core",
- "larp-tracy",
- "thiserror 2.0.21",
- "windows",
- "windows-sys 0.61.2",
- "zlib-rs",
-]
-
-[[package]]
-name = "larp-tracy"
-version = "0.1.0"
-dependencies = [
- "tracy-client",
- "tracy-client-sys",
- "windows-sys 0.61.2",
 ]
 
 [[package]]

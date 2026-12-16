@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Correlate timestamped LARP log events with Windows memory-counter samples.
+"""Correlate timestamped FERVOR log events with Windows memory-counter samples.
 
 Accepts the UTC CSV emitted by sample_memory.py or an English/German-counter PerfMon CSV.
 PDH timestamps use the header's timezone bias; other naive timestamps require an explicit offset.
@@ -22,7 +22,7 @@ from pathlib import Path
 
 from analyze import read_text, redact
 
-SCHEMA = "larp-memory-correlation@1"
+SCHEMA = "fervor-memory-correlation@1"
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 LOG_TIMESTAMP_RE = re.compile(
     r"^\s*(?P<timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}"
@@ -371,9 +371,9 @@ def summarize(samples: list[dict]) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Correlate LARP memory/pagefile samples with timestamped play.log diagnostics."
+        description="Correlate FERVOR memory/pagefile samples with timestamped play.log diagnostics."
     )
-    parser.add_argument("play_log", type=Path, help="LARP play.log (UTF-8 or UTF-16)")
+    parser.add_argument("play_log", type=Path, help="FERVOR play.log (UTF-8 or UTF-16)")
     parser.add_argument("memory_csv", type=Path, help="memory CSV with ISO-8601 timestamps")
     parser.add_argument(
         "--timezone-offset",

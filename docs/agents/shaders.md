@@ -18,7 +18,7 @@ original doesn't have, added without saying so.
 - Build base and head, and run both on the same machine.
 - Alternate the runs (base, head, base, head, ...) at least three times each
   to cancel machine drift; compare medians, and report the spread.
-- `larp translate` needs the title's own shader files, given as an explicit
+- `fervor translate` needs the title's own shader files, given as an explicit
   path. Contributors without the game can't produce these numbers; say so.
 - Report which programs' emitted DXIL changed (count and the largest byte
   deltas), and translation failures gained or lost. For a shader PR that's
@@ -29,14 +29,14 @@ original doesn't have, added without saying so.
 
 A kept translation is valid only for the code and switches that made it.
 
-- Every source file of the translator listed in `larp_shader::sources()` is
+- Every source file of the translator listed in `fervor_shader::sources()` is
   hashed into the translation cache key, so a new module is registered there
-  (AGENTS.md section 1 names the exceptions). A file in `larp_shader::scoped_sources()` is hashed
+  (AGENTS.md section 1 names the exceptions). A file in `fervor_shader::scoped_sources()` is hashed
   whole into the programs that use it, so even an edit to its tests changes
   those translations.
 - A switch that changes translated shaders is listed in
-  `larp_shader::SWITCHES`. A value parsed outside the translator (in
-  `larp_core`, say) is hashed by its answer, not its raw text: its words can
+  `fervor_shader::SWITCHES`. A value parsed outside the translator (in
+  `fervor_core`, say) is hashed by its answer, not its raw text: its words can
   change meaning with no source change.
 
 Accepted: a new `emit/` module added to `sources()`, and a new translator

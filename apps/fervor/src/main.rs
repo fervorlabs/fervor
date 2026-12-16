@@ -219,12 +219,7 @@ impl App {
             root,
         };
         if !app.root.join("fervor.ini").is_file() {
-            // Keep what an older folder's options.ini and user.env said.
             app.save();
-            if app.root.join("options.ini").is_file() {
-                app.note =
-                    "Your settings were brought over from options.ini and user.env.".to_owned();
-            }
         }
         app.refresh();
         app.scan_pc(ctx);
@@ -2249,29 +2244,6 @@ impl App {
                             .arg(&profile),
                     )
                     .spawn();
-                }
-            });
-        }
-
-        let older = builds::older_files(&self.root);
-        if !older.is_empty() {
-            look::card(ui, |ui| {
-                look::section(ui, "Older files");
-                ui.label(format!(
-                    "{} files from the packages Fervor started from are still here (LarpCity's old start scripts, engine and settings). \
-                     The launcher replaces them.",
-                    older.len()
-                ));
-                if ui
-                    .add_enabled(!running, egui::Button::new("Move them to the _old folder"))
-                    .clicked()
-                {
-                    self.save();
-                    self.note = match builds::tidy(&self.root) {
-                        Ok(n) => format!("Moved {n} files to _old. Nothing was deleted."),
-                        Err(e) => e,
-                    };
-                    self.refresh();
                 }
             });
         }

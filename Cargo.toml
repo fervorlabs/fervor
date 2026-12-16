@@ -11,16 +11,16 @@ publish = false
 
 [workspace.dependencies]
 # Internal crates
-larp-core = { path = "crates/larp-core" }
-larp-pe = { path = "crates/larp-pe" }
-larp-loader = { path = "crates/larp-loader" }
-larp-hle = { path = "crates/larp-hle" }
-larp-gpu = { path = "crates/larp-gpu" }
-larp-shader = { path = "crates/larp-shader" }
-larp-formats = { path = "crates/larp-formats" }
-larp-pipeline = { path = "crates/larp-pipeline" }
-larp-game = { path = "crates/larp-game" }
-larp-tracy = { path = "crates/larp-tracy" }
+fervor-core = { path = "crates/fervor-core" }
+fervor-pe = { path = "crates/fervor-pe" }
+fervor-loader = { path = "crates/fervor-loader" }
+fervor-hle = { path = "crates/fervor-hle" }
+fervor-gpu = { path = "crates/fervor-gpu" }
+fervor-shader = { path = "crates/fervor-shader" }
+fervor-formats = { path = "crates/fervor-formats" }
+fervor-pipeline = { path = "crates/fervor-pipeline" }
+fervor-game = { path = "crates/fervor-game" }
+fervor-tracy = { path = "crates/fervor-tracy" }
 
 # External crates
 anyhow = "1.0.104"
@@ -42,7 +42,7 @@ fast-bcpack = "=0.2.0"
 walkdir = "2.5.1"
 # Opus decoding for the console's audio decoder (BSD-3-Clause, pure Rust).
 opus-pure = "0.2.4"
-# The `larp` binary's global allocator (MIT; Microsoft's mimalloc, built
+# The `fervor` binary's global allocator (MIT; Microsoft's mimalloc, built
 # from C++ source with the host compiler, no malloc override).
 mimalloc = { version = "0.1.52", default-features = false }
 
@@ -69,26 +69,26 @@ opt-level = 2
 
 [profile.release]
 debug = "line-tables-only"
-# Across crates: every title call enters `larp-hle` and crosses into
-# `larp-gpu`, and without this nothing is inlined over that line.
+# Across crates: every title call enters `fervor-hle` and crosses into
+# `fervor-gpu`, and without this nothing is inlined over that line.
 lto = "thin"
 
-# Fervor's shipped build (`cargo build --profile fervor -p larp`): release plus
+# Fervor's shipped build (`cargo build --profile fervor -p fervor-engine`): release plus
 # whole-program LTO and one codegen unit, so the per-draw path that runs from
-# `larp-hle` through `larp-gpu` is optimized as one unit. Slower to build.
+# `fervor-hle` through `fervor-gpu` is optimized as one unit. Slower to build.
 [profile.fervor]
 inherits = "release"
 lto = "fat"
 codegen-units = 1
 
 # The development build: release code generation plus the `diagnostics`
-# feature (`cargo build --profile diag -p larp --features diagnostics`),
+# feature (`cargo build --profile diag -p fervor-engine --features diagnostics`),
 # kept in its own folder so it does not evict the plain release build.
 [profile.diag]
 inherits = "release"
 
 # The profiling build: release code generation plus the `tracy` feature
-# (`cargo build --profile tracy -p larp --features tracy`), in its own
+# (`cargo build --profile tracy -p fervor-engine --features tracy`), in its own
 # folder beside release and diag.
 [profile.tracy]
 inherits = "release"

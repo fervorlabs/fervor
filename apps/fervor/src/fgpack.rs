@@ -5,9 +5,9 @@
 //! on the player's request the launcher downloads each from its author's
 //! release, checks the archive's and every file's SHA-256, and puts the files
 //! where the engine looks for them: `mfg\MFGUnlocker.dll` (known by its
-//! version resource, `apps/larp` `fgtools`) and `streamline\`, which the
-//! start names with `LARP_STREAMLINE_DIR`. With both there the engine takes
-//! the Streamline route for frame generation (`apps/larp` `mods::load_mfg`).
+//! version resource, `apps/engine` `fgtools`) and `streamline\`, which the
+//! start names with `FERVOR_STREAMLINE_DIR`. With both there the engine takes
+//! the Streamline route for frame generation (`apps/engine` `mods::load_mfg`).
 //!
 //! RTX 40 and 50 cards need neither: DLSS frame generation is on the card,
 //! and 3x and more are built in.
@@ -288,7 +288,7 @@ mod tests {
                 assert!(places.insert(f.to), "{}", f.to);
             }
         }
-        // The engine looks for these names (`apps/larp` `fgtools`, `larp-gpu` `slfg`).
+        // The engine looks for these names (`apps/engine` `fgtools`, `fervor-gpu` `slfg`).
         assert!(places.contains("mfg/MFGUnlocker.dll"));
         for name in [
             "sl.interposer.dll",

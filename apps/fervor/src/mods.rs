@@ -1,8 +1,8 @@
 //! The mods folder, `mods\` in the Fervor folder. Fervor ships no mods: the
 //! player brings each mod's files. At each start the engine loads every
 //! `.dll` and `.asi` directly in `mods\`, then in `bin\mods\` and the shared
-//! `%LOCALAPPDATA%\larp\mods\`, in file-name order, each file name once
-//! (`apps/larp/src/mods.rs`, `load_mods`). Files in subfolders are not
+//! `%LOCALAPPDATA%\fervor\mods\`, in file-name order, each file name once
+//! (`apps/engine/src/mods.rs`, `load_mods`). Files in subfolders are not
 //! loaded, and an `.asi` beside a plugin host that loads them itself
 //! (ViceHook) is left to that host.
 //!
@@ -91,7 +91,7 @@ pub fn folders(root: &Path) -> Vec<(Place, PathBuf)> {
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
         out.push((
             Place::Shared,
-            PathBuf::from(local).join("larp").join(FOLDER),
+            PathBuf::from(local).join("fervor").join(FOLDER),
         ));
     }
     out

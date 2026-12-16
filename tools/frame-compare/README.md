@@ -12,8 +12,8 @@ Match the scene, camera, resolution, and rendering configuration before
 recording. The tool pairs PNGs by relative filename. Choose matching views
 and give them matching names if frame numbers differ across runs.
 
-LARP can write screenshots with `LARP_CAPTURE=/outside/captures`.
-By default it saves power-of-two frames at half size. `LARP_CAPTURE_FRAMES`
+FERVOR can write screenshots with `FERVOR_CAPTURE=/outside/captures`.
+By default it saves power-of-two frames at half size. `FERVOR_CAPTURE_FRAMES`
 can list specific frame numbers separated by commas. With an on-demand
 capture trigger (F7 in a diagnostics build, or a file named `now` in the
 capture directory), a single positive integer also sets the number of

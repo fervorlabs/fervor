@@ -1,6 +1,6 @@
 # Indirect argument report
 
-Decode indirect-argument views from LARP GPU capture byte reports. The tool
+Decode indirect-argument views from FERVOR GPU capture byte reports. The tool
 reports the operation index, shader label, argument-buffer address, decoded
 title/host values, and whether either side was unavailable.
 
@@ -8,27 +8,27 @@ title/host values, and whether either side was unavailable.
 
 Build the diagnostic executable with:
 
-    cargo build --profile diag -p larp --features diagnostics
+    cargo build --profile diag -p fervor-engine --features diagnostics
 
-This enables larp-gpu/diagnostics. Without it, the draw-byte capture path and
-LARP_DUMP_DRAW_BYTES are compiled out.
+This enables fervor-gpu/diagnostics. Without it, the draw-byte capture path and
+FERVOR_DUMP_DRAW_BYTES are compiled out.
 
-Create a capture folder, then launch LARP with these environment variables:
+Create a capture folder, then launch FERVOR with these environment variables:
 
 ~~~powershell
-$env:LARP_CAPTURE = "$env:TEMP\larp-indirect-capture"
-$env:LARP_DUMP_DRAW_BYTES = "f22a76fcb967ee59"
+$env:FERVOR_CAPTURE = "$env:TEMP\fervor-indirect-capture"
+$env:FERVOR_DUMP_DRAW_BYTES = "f22a76fcb967ee59"
 ~~~
 
 Create the capture folder before launching. In game, press **F7** shortly
 before reproducing the issue, or create a file named **now** in the capture
 folder. The on-demand capture records the relevant frame stretch without
-dumping every frame. LARP_DUMP_TARGETS=1 is not needed for this tool.
+dumping every frame. FERVOR_DUMP_TARGETS=1 is not needed for this tool.
 
 ## Decode
 
 ~~~powershell
-py -3 tools\indirect-report\indirect_report.py "$env:TEMP\larp-indirect-capture" --op 121 --shader f22a76fcb967ee59
+py -3 tools\indirect-report\indirect_report.py "$env:TEMP\fervor-indirect-capture" --op 121 --shader f22a76fcb967ee59
 ~~~
 
 Use --json for machine-readable output, or omit --op to list every captured

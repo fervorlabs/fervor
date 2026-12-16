@@ -32,7 +32,7 @@
 // - Slots. Each table entry's slot is read from its list (t252) once, with its heap index and, for a raw view, its
 //   shift (t253), at the nearest point that dominates every use (in the innermost block that holds the uses, before
 //   the statement that holds the first), and the handle is used again at the console's reads of the entry; the list
-//   does not change within a dispatch (larp-gpu draw.rs, table_lists): 15 entries (slot_T<n>_<k>, the descriptor
+//   does not change within a dispatch (fervor-gpu draw.rs, table_lists): 15 entries (slot_T<n>_<k>, the descriptor
 //   at byte 0x<k> of T<n>), T5 +0x0, 0x40, 0x80, 0xa0, 0xe0, 0x100, 0x120, 0x140, 0x160, 0x180, 0x1c0 (each loaded
 //   once by the console code, `s_load_dwordx4` at 0x60, 0x28, 0x30c, 0x13c, 0xb4, 0x36b4, 0x2efc, 0x367c, 0x3590,
 //   0x3598, 0x274) and T4 +0xe0, 0x260, 0x380, 0xec0 (0xac, 0x614, 0x3f0, 0x30a8). The translation read the slots 41
@@ -1092,7 +1092,7 @@ void comp_main()
                                     if (_1147)
                                     {
                                         uint _1171 = _1116.CommittedStatus();
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                                         float _1173 = _1116.CommittedRayT();
                                         bool _1174 = _1116.CommittedTriangleFrontFace();
                                         float2 _1175 = _1116.CommittedTriangleBarycentrics();
@@ -1101,7 +1101,7 @@ void comp_main()
                                         uint _1180 = _1116.CommittedInstanceIndex();
                                         uint _1181 = _1116.CommittedGeometryIndex();
                                         uint _1183 = _1116.CommittedPrimitiveIndex();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                                         float _1173 = 0.0f;
                                         bool _1174 = false;
                                         float2 _1175 = float2(0.0f, 0.0f);
@@ -1121,7 +1121,7 @@ void comp_main()
                                             _1181 = _1116.CommittedGeometryIndex();
                                             _1183 = _1116.CommittedPrimitiveIndex();
                                         }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                                         _1184 = _1171 == 1u;
                                         _1185 = _1173;
                                         _1186 = _1174;
@@ -1470,15 +1470,15 @@ void comp_main()
                                 if (_1445)
                                 {
                                     uint _1478 = _1416.CommittedStatus();
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                                     float _1480 = _1416.CommittedRayT();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                                     float _1480 = 0.0f;
                                     [branch] if (_1478 == 1u)
                                     {
                                         _1480 = _1416.CommittedRayT();
                                     }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                                     _1481 = _1478 == 1u;
                                     _1482 = _1480;
                                 }
@@ -1651,15 +1651,15 @@ void comp_main()
                                     if (_1635)
                                     {
                                         uint _1646 = _1606.CommittedStatus();
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                                         float _1648 = _1606.CommittedRayT();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                                         float _1648 = 0.0f;
                                         [branch] if (_1646 == 1u)
                                         {
                                             _1648 = _1606.CommittedRayT();
                                         }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                                         _1649 = _1646 == 1u;
                                         _1650 = _1648;
                                     }

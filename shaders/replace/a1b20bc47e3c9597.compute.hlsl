@@ -55,7 +55,7 @@ float4 table_cbv(uint e, uint row)
 RWBuffer<float4> heap_rwbuf(uint i) { RWBuffer<float4> r = ResourceDescriptorHeap[i]; return r; }
 RWTexture2D<float4> heap_rwtex2d(uint i) { RWTexture2D<float4> r = ResourceDescriptorHeap[i]; return r; }
 // The bytes (0, 4, 8 or 12) by which the raw view at each host view heap slot begins before the
-// console's view (larp_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
+// console's view (fervor_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
 // view from the heap, except where the sum passes 2^32, as the translation does.
 ByteAddressBuffer view_shifts : register(t253, space1);
 uint shifted(uint slot, uint off) { uint s = view_shifts.Load<uint>(min(slot, 2097151u) * 4); uint b = off + s; return b < s ? off : b; }
@@ -636,18 +636,18 @@ void comp_main()
                             }
                         }
                         rq_hit = rq.CommittedStatus() == COMMITTED_TRIANGLE_HIT;
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                         rq_t = rq.CommittedRayT();
                         rq_contribution = rq.CommittedInstanceContributionToHitGroupIndex();
                         rq_geometry = rq.CommittedGeometryIndex();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                         [branch] if (rq_hit)
                         {
                             rq_t = rq.CommittedRayT();
                             rq_contribution = rq.CommittedInstanceContributionToHitGroupIndex();
                             rq_geometry = rq.CommittedGeometryIndex();
                         }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                     }
                     _4297 = rq_hit ? 1u : 0u;
                     _4298 = rq_hit ? 1u : 0u;
@@ -805,18 +805,18 @@ void comp_main()
                                     }
                                 }
                                 rq_hit = rq.CommittedStatus() == COMMITTED_TRIANGLE_HIT;
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                                 rq_t = rq.CommittedRayT();
                                 rq_contribution = rq.CommittedInstanceContributionToHitGroupIndex();
                                 rq_geometry = rq.CommittedGeometryIndex();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                                 [branch] if (rq_hit)
                                 {
                                     rq_t = rq.CommittedRayT();
                                     rq_contribution = rq.CommittedInstanceContributionToHitGroupIndex();
                                     rq_geometry = rq.CommittedGeometryIndex();
                                 }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                             }
                             _7720 = rq_hit ? asuint(rq_t) : _4549;
                             _7721 = rq_hit ? 1u : 0u;
@@ -1239,18 +1239,18 @@ void comp_main()
                                             }
                                         }
                                         rq_hit = rq.CommittedStatus() == COMMITTED_TRIANGLE_HIT;
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                                         rq_t = rq.CommittedRayT();
                                         rq_contribution = rq.CommittedInstanceContributionToHitGroupIndex();
                                         rq_geometry = rq.CommittedGeometryIndex();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                                         [branch] if (rq_hit)
                                         {
                                             rq_t = rq.CommittedRayT();
                                             rq_contribution = rq.CommittedInstanceContributionToHitGroupIndex();
                                             rq_geometry = rq.CommittedGeometryIndex();
                                         }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                                     }
                                     _11444 = rq_hit ? 1u : 0u;
                                     _11445 = rq_hit ? 1u : 0u;
@@ -1405,18 +1405,18 @@ void comp_main()
                                                     }
                                                 }
                                                 rq_hit = rq.CommittedStatus() == COMMITTED_TRIANGLE_HIT;
-#ifndef LARP_COMMITTED_GUARD
+#ifndef FERVOR_COMMITTED_GUARD
                                                 rq_t = rq.CommittedRayT();
                                                 rq_contribution = rq.CommittedInstanceContributionToHitGroupIndex();
                                                 rq_geometry = rq.CommittedGeometryIndex();
-#else /* LARP_COMMITTED_GUARD */
+#else /* FERVOR_COMMITTED_GUARD */
                                                 [branch] if (rq_hit)
                                                 {
                                                     rq_t = rq.CommittedRayT();
                                                     rq_contribution = rq.CommittedInstanceContributionToHitGroupIndex();
                                                     rq_geometry = rq.CommittedGeometryIndex();
                                                 }
-#endif /* LARP_COMMITTED_GUARD */
+#endif /* FERVOR_COMMITTED_GUARD */
                                             }
                                             _14863 = rq_hit ? asuint(rq_t) : _11690;
                                             _14864 = rq_hit ? 1u : 0u;

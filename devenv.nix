@@ -17,19 +17,19 @@
   ];
 
   scripts = {
-    larp-build = {
-      description = "Cross-compile larp.exe and replacement DXIL shaders";
+    fervor-build = {
+      description = "Cross-compile fervor-engine.exe and replacement DXIL shaders";
       exec = ''exec "$DEVENV_ROOT/linux/build.sh" "$@"'';
     };
-    larp-setup = {
+    fervor-setup = {
       description = "Initialize Proton prefix, native d3dcompiler_47.dll, and DLSS links";
       exec = ''exec "$DEVENV_ROOT/linux/setup.sh" "$@"'';
     };
-    larp-run = {
-      description = "Launch the title via larp.exe under Proton";
+    fervor-run = {
+      description = "Launch the title via fervor-engine.exe under Proton";
       exec = ''exec "$DEVENV_ROOT/linux/run.sh" "$@"'';
     };
-    larp-check = {
+    fervor-check = {
       description = "Lint Linux scripts and print local setup status";
       exec = ''
         bash -n "$DEVENV_ROOT"/linux/*.sh "$DEVENV_ROOT"/linux/tests/*.sh

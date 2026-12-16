@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests of the Proton selection in linux/common.sh (larp_proton_has_fsr4,
-# larp_find_fsr4_proton, larp_find_proton) on fake Proton trees in a
+# Tests of the Proton selection in linux/common.sh (fervor_proton_has_fsr4,
+# fervor_find_fsr4_proton, fervor_find_proton) on fake Proton trees in a
 # temporary folder: no Steam, Proton or GPU needed.
 #
 # Run: linux/tests/proton-selection.sh   (exit status 0 when every case passes)
@@ -49,7 +49,7 @@ translator_state() {
   (
     # shellcheck source=/dev/null
     source "$COMMON"
-    larp_proton_translator_state "$proton"
+    fervor_proton_translator_state "$proton"
   )
 }
 
@@ -87,7 +87,7 @@ fake_empty_home() {
   printf '%s\n' "$home"
 }
 
-# larp_find_proton for GPU $2 in home $1, with PROTONPATH from $3 if given and
+# fervor_find_proton for GPU $2 in home $1, with PROTONPATH from $3 if given and
 # optional extra VAR=VAL overrides from $4+; prints what it picks.
 pick() {
   local home="$1" gpu="$2" protonpath="${3:-}"
@@ -95,10 +95,10 @@ pick() {
   [[ $# -gt 0 ]] && shift
   (
     export HOME="$home"
-    export LARP_LINUX_GPU="$gpu"
-    export LARP_SYSTEM_COMPAT_TOOLS="$home/system-compat"
-    export LARP_DRM_SYSFS="$home/drm"
-    export LARP_VULKAN_ICD_DIRS="$home/icd.d"
+    export FERVOR_LINUX_GPU="$gpu"
+    export FERVOR_SYSTEM_COMPAT_TOOLS="$home/system-compat"
+    export FERVOR_DRM_SYSFS="$home/drm"
+    export FERVOR_VULKAN_ICD_DIRS="$home/icd.d"
     unset AMD_VULKAN_ICD VK_DRIVER_FILES VK_ICD_FILENAMES
     if [[ -n "$protonpath" ]]; then
       export PROTONPATH="$protonpath"
@@ -113,7 +113,7 @@ pick() {
     done
     # shellcheck source=/dev/null
     source "$COMMON"
-    larp_find_proton
+    fervor_find_proton
   )
 }
 
@@ -128,13 +128,13 @@ check() {
   fi
 }
 
-# --- larp_proton_has_fsr4 --------------------------------------------------
+# --- fervor_proton_has_fsr4 --------------------------------------------------
 
 has_fsr4() {
   (
     # shellcheck source=/dev/null
     source "$COMMON"
-    if larp_proton_has_fsr4 "$1"; then printf yes; else printf no; fi
+    if fervor_proton_has_fsr4 "$1"; then printf yes; else printf no; fi
   )
 }
 
@@ -147,7 +147,7 @@ check "has_fsr4: no PROTON_FSR4_UPGRADE in proton" "$(has_fsr4 "$TMP/unit/no-swi
 check "has_fsr4: no UpdateFfxApiProviderEx in amdxc64.dll" "$(has_fsr4 "$TMP/unit/no-export")" no
 check "has_fsr4: not a Proton" "$(has_fsr4 "$TMP/unit/empty")" no
 
-# --- larp_find_proton ------------------------------------------------------
+# --- fervor_find_proton ------------------------------------------------------
 
 home="$(fake_home)"
 experimental="$home/.local/share/Steam/steamapps/common/Proton - Experimental"
@@ -362,14 +362,14 @@ fake_proton "$ge10" no-switch
 check "AMD: falls back to non-skipped GE-Proton10 when Steam Protons are absent" \
   "$(pick "$home" amd)" "$ge10"
 
-# --- larp_detect_gpu & larp_using_radv -------------------------------------
+# --- fervor_detect_gpu & fervor_using_radv -------------------------------------
 
 detect_gpu_env() {
   local drm="$1"
   shift
   (
-    export LARP_DRM_SYSFS="$drm"
-    unset LARP_LINUX_GPU
+    export FERVOR_DRM_SYSFS="$drm"
+    unset FERVOR_LINUX_GPU
     local kv
     for kv in "$@"; do
       # kv is a VAR=VAL pair: export it as given.
@@ -378,7 +378,7 @@ detect_gpu_env() {
     done
     # shellcheck source=/dev/null
     source "$COMMON"
-    larp_detect_gpu
+    fervor_detect_gpu
   )
 }
 
@@ -386,9 +386,9 @@ using_radv_env() {
   local drm="$1" icds="$2"
   shift 2
   (
-    export LARP_DRM_SYSFS="$drm"
-    export LARP_VULKAN_ICD_DIRS="$icds"
-    unset LARP_LINUX_GPU AMD_VULKAN_ICD VK_DRIVER_FILES VK_ICD_FILENAMES
+    export FERVOR_DRM_SYSFS="$drm"
+    export FERVOR_VULKAN_ICD_DIRS="$icds"
+    unset FERVOR_LINUX_GPU AMD_VULKAN_ICD VK_DRIVER_FILES VK_ICD_FILENAMES
     local kv
     for kv in "$@"; do
       # kv is a VAR=VAL pair: export it as given.
@@ -397,7 +397,7 @@ using_radv_env() {
     done
     # shellcheck source=/dev/null
     source "$COMMON"
-    if larp_using_radv; then printf yes; else printf no; fi
+    if fervor_using_radv; then printf yes; else printf no; fi
   )
 }
 
@@ -413,8 +413,8 @@ fake_drm_vendor "$drm_mixed_rev" 1 0x1002
 check "detect_gpu: AMD-only sysfs (0x1002)" "$(detect_gpu_env "$drm_amd")" amd
 check "detect_gpu: mixed AMD+NVIDIA sysfs defaults to nvidia" "$(detect_gpu_env "$drm_mixed")" nvidia
 check "detect_gpu: mixed NVIDIA+AMD sysfs defaults to nvidia" "$(detect_gpu_env "$drm_mixed_rev")" nvidia
-check "detect_gpu: mixed AMD+NVIDIA with LARP_LINUX_GPU=amd" \
-  "$(detect_gpu_env "$drm_mixed" LARP_LINUX_GPU=amd)" amd
+check "detect_gpu: mixed AMD+NVIDIA with FERVOR_LINUX_GPU=amd" \
+  "$(detect_gpu_env "$drm_mixed" FERVOR_LINUX_GPU=amd)" amd
 
 icd_radv="$TMP/icd-radv"
 fake_icd "$icd_radv" "radeon_icd.json" "/usr/lib/libvulkan_radeon.so"
@@ -508,9 +508,9 @@ fake_drm_vendor "$home/drm" 1 0x10de
 cachy="$home/system-compat/proton-cachyos-slr"
 fake_proton "$cachy" fsr4
 printf '1792530497 cachyos-11.0-20261015-slr\n' >"$cachy/version"
-check "Mixed AMD+NVIDIA (LARP_LINUX_GPU=amd on RADV): applies RADV skip" \
+check "Mixed AMD+NVIDIA (FERVOR_LINUX_GPU=amd on RADV): applies RADV skip" \
   "$(pick "$home" amd)" "$experimental"
-check "Mixed AMD+NVIDIA (LARP_LINUX_GPU=amd + AMD_VULKAN_ICD=AMDVLK): skips RADV guard" \
+check "Mixed AMD+NVIDIA (FERVOR_LINUX_GPU=amd + AMD_VULKAN_ICD=AMDVLK): skips RADV guard" \
   "$(pick "$home" amd "" AMD_VULKAN_ICD=AMDVLK)" "$cachy"
 
 # --- fallback order: shader-fixed GE-Proton, then stable Proton by version ---
@@ -553,17 +553,17 @@ check "AMD FSR 4: a current proton-cachyos before GE-Proton10 (not shader-fixed)
 
 # --- #4000: the hint after a run that ended before its first frame ----------
 
-# larp_no_first_frame_hint on log $2 and Proton $3 in home $1; prints its
+# fervor_no_first_frame_hint on log $2 and Proton $3 in home $1; prints its
 # stderr, then "rc=0" when it came back (called plainly under set -euo
 # pipefail, as linux/run.sh calls it: an abort inside it leaves no "rc=0").
 hint() {
   local home="$1" log="$2" proton="$3"
   (
     export HOME="$home"
-    export LARP_SYSTEM_COMPAT_TOOLS="$home/system-compat"
+    export FERVOR_SYSTEM_COMPAT_TOOLS="$home/system-compat"
     # shellcheck source=/dev/null
     source "$COMMON"
-    larp_no_first_frame_hint "$log" "$proton" 2>&1
+    fervor_no_first_frame_hint "$log" "$proton" 2>&1
     echo "rc=0"
   )
 }
@@ -590,15 +590,15 @@ printf '1795610945 experimental-11.0-20261123b\n' >"$experimental/version"
 logs="$home/logs"
 mkdir -p "$logs"
 # As play.log has them: colour escapes around the level, CRLF line ends.
-printf '\033[33m WARN\033[0m larp_gpu::stall: stall: no frame begun for 20 s (frame 1); the submitting thread is between submissions (of 0 lists) for 20017.1 ms\r\n[larp exited with code -1073741819]\r\n' >"$logs/frame0.log"
-printf ' INFO larp_gpu::host: swap chain: presenting to a window width=1920 height=1080\r\n WARN larp_gpu::stall: stall: no frame begun for 20 s (frame 1); the submitting thread\r\n' >"$logs/presented.log"
-printf ' INFO larp_gpu::host: swap chain: presenting to a window\r\n WARN larp_gpu::stall: stall: no frame begun for 20 s (frame 4711); the submitting thread\r\n' >"$logs/later.log"
-printf ' INFO larp_gpu::host: host device: D3D12 device made\r\n[larp exited with code 0]\r\n' >"$logs/clean.log"
+printf '\033[33m WARN\033[0m fervor_gpu::stall: stall: no frame begun for 20 s (frame 1); the submitting thread is between submissions (of 0 lists) for 20017.1 ms\r\n[fervor exited with code -1073741819]\r\n' >"$logs/frame0.log"
+printf ' INFO fervor_gpu::host: swap chain: presenting to a window width=1920 height=1080\r\n WARN fervor_gpu::stall: stall: no frame begun for 20 s (frame 1); the submitting thread\r\n' >"$logs/presented.log"
+printf ' INFO fervor_gpu::host: swap chain: presenting to a window\r\n WARN fervor_gpu::stall: stall: no frame begun for 20 s (frame 4711); the submitting thread\r\n' >"$logs/later.log"
+printf ' INFO fervor_gpu::host: host device: D3D12 device made\r\n[fervor exited with code 0]\r\n' >"$logs/clean.log"
 : >"$logs/empty.log"
 
 got="$(hint "$home" "$logs/frame0.log" "$experimental")"
 check "#4000 hint: a frame-0 stall under Experimental is named with its version" \
-  "$(first_line "$got")" "note: larp ended before its first frame under Proton - Experimental (1795610945 experimental-11.0-20261123b)"
+  "$(first_line "$got")" "note: fervor ended before its first frame under Proton - Experimental (1795610945 experimental-11.0-20261123b)"
 check "#4000 hint: without a GE-Proton installed, says which to install" "$(holds "$got" "Try GE-Proton 11-16 or newer")" "yes"
 check "#4000 hint: status 0 after a frame-0 stall" "$(holds "$got" "rc=0")" "yes"
 
@@ -677,15 +677,15 @@ printf '1796000000 GE-Proton11-17\n' >"$renamed_ge/version"
 check "NVIDIA: a renamed fixed GE in a secondary library preempts old Experimental" \
   "$(pick "$home" nvidia)" "$renamed_ge"
 
-# larp_old_translator_hint on log $2 and Proton $3 in home $1, as hint does.
+# fervor_old_translator_hint on log $2 and Proton $3 in home $1, as hint does.
 old_hint() {
   local home="$1" log="$2" proton="$3"
   (
     export HOME="$home"
-    export LARP_SYSTEM_COMPAT_TOOLS="$home/system-compat"
+    export FERVOR_SYSTEM_COMPAT_TOOLS="$home/system-compat"
     # shellcheck source=/dev/null
     source "$COMMON"
-    larp_old_translator_hint "$log" "$proton" 2>&1
+    fervor_old_translator_hint "$log" "$proton" 2>&1
     echo "rc=0"
   )
 }
@@ -696,15 +696,15 @@ fake_proton "$cachy" fsr4
 printf '1792530497 cachyos-11.0-20261015-slr\n' >"$cachy/version"
 logs="$home/logs"
 mkdir -p "$logs"
-printf "\r\nthread 'larp-pipelines-6' (768) has overflowed its stack\r\n[larp exited with code 3] \r\n" >"$logs/overflow.log"
-printf ' INFO larp_gpu::host: host device: D3D12 device made\r\n[larp exited with code 3] \r\n' >"$logs/abort.log"
-printf ' INFO larp_gpu::host: host device: D3D12 device made\r\n[larp exited with code 0] \r\n' >"$logs/clean.log"
+printf "\r\nthread 'fervor-pipelines-6' (768) has overflowed its stack\r\n[fervor exited with code 3] \r\n" >"$logs/overflow.log"
+printf ' INFO fervor_gpu::host: host device: D3D12 device made\r\n[fervor exited with code 3] \r\n' >"$logs/abort.log"
+printf ' INFO fervor_gpu::host: host device: D3D12 device made\r\n[fervor exited with code 0] \r\n' >"$logs/clean.log"
 
 check "old translation hint: silent for an abort under a Proton that does not name its build" \
   "$(old_hint "$home" "$logs/abort.log" "$cachy")" "rc=0"
 got="$(old_hint "$home" "$logs/overflow.log" "$cachy")"
 check "old translation hint: a worker's overflow is enough, and the Proton is named" \
-  "$(first_line "$got")" "note: larp was aborted under proton-cachyos-slr (1792530497 cachyos-11.0-20261015-slr)."
+  "$(first_line "$got")" "note: fervor was aborted under proton-cachyos-slr (1792530497 cachyos-11.0-20261015-slr)."
 check "old translation hint: without a GE-Proton installed, says which to install" \
   "$(holds "$got" "Try GE-Proton 11-16 or newer")" "yes"
 check "old translation hint: status 0 after a hint" "$(holds "$got" "rc=0")" "yes"
@@ -720,12 +720,12 @@ check "old translation hint: a confirmed-fixed build is silent even after worker
   "$(old_hint "$home" "$logs/overflow.log" "$cachy")" "rc=0"
 vkd3d_version "$cachy" 5705
 check "old translation hint: a confirmed-old build is named after exit 3" \
-  "$(holds "$(old_hint "$home" "$logs/abort.log" "$cachy")" "note: larp was aborted under proton-cachyos-slr")" "yes"
+  "$(holds "$(old_hint "$home" "$logs/abort.log" "$cachy")" "note: fervor was aborted under proton-cachyos-slr")" "yes"
 printf 'no-git-repo-info\n' >"$cachy/files/lib/wine/vkd3d-proton/version"
 check "old translation hint: unknown version still requires a worker overflow" \
   "$(old_hint "$home" "$logs/abort.log" "$cachy")" "rc=0"
 check "old translation hint: unknown version reports an actual worker overflow" \
-  "$(holds "$(old_hint "$home" "$logs/overflow.log" "$cachy")" "note: larp was aborted under proton-cachyos-slr")" "yes"
+  "$(holds "$(old_hint "$home" "$logs/overflow.log" "$cachy")" "note: fervor was aborted under proton-cachyos-slr")" "yes"
 check "old translation hint: silent after a clean run" "$(old_hint "$home" "$logs/clean.log" "$cachy")" "rc=0"
 check "old translation hint: silent when there is no log" "$(old_hint "$home" "$logs/none.log" "$cachy")" "rc=0"
 check "old translation hint: silent under a fixed GE-Proton" \

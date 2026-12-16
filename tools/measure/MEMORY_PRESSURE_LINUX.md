@@ -1,12 +1,12 @@
 # Capturing Linux / Proton process memory and swap pressure
 
-`sample_memory_linux.py` records process memory composition and system-wide reclaim/swap pressure while LARP runs under Proton. It uses procfs and Python's standard library only. It does not start, stop, or control the target process.
+`sample_memory_linux.py` records process memory composition and system-wide reclaim/swap pressure while FERVOR runs under Proton. It uses procfs and Python's standard library only. It does not start, stop, or control the target process.
 
 This complements the Windows sampler in PR #3061. The Linux capture is particularly useful when the target process's private-memory total grows but the host starts swapping: it separates resident anonymous pages from file-backed/shared pages and records the actual swap-in/out and PSI signals.
 
 ## Run
 
-Find the host Linux PID of the process that contains the LARP runtime. Do not select `larp.sh`, the LARP launcher, or the Steam client. Substitute the target executable's process name:
+Find the host Linux PID of the process that contains the FERVOR runtime. Do not select `fervor.sh`, the FERVOR launcher, or the Steam client. Substitute the target executable's process name:
 
 ```bash
 pgrep -af '<target-process-name>'
@@ -20,10 +20,10 @@ python3 tools/measure/sample_memory_linux.py \
   --duration-sec 300 \
   --interval-sec 1 \
   --smaps-interval-sec 10 \
-  --output /tmp/larp-memory.csv
+  --output /tmp/fervor-memory.csv
 ```
 
-The exact `--output` path receives the CSV. A sibling `larp-memory.summary.json` is written automatically. The sampler flushes every row, so a stopped or exited target process does not discard the samples already captured.
+The exact `--output` path receives the CSV. A sibling `fervor-memory.summary.json` is written automatically. The sampler flushes every row, so a stopped or exited target process does not discard the samples already captured.
 
 Defaults: 300 seconds, one-second process/system samples, and a ten-second `smaps_rollup` sample. `smaps_rollup` is slower than `status`, so it is intentionally not read on every tick.
 

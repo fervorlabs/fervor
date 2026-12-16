@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sample Linux process memory, swap activity, and memory pressure during a LARP run.
+"""Sample Linux process memory, swap activity, and memory pressure during a FERVOR run.
 
 Linux / Proton only. Uses procfs and the Python standard library; it never
 starts, stops, or controls the target process.
@@ -281,7 +281,7 @@ def summarize(
         "min_system_commit_headroom_mib": "system_commit_headroom_bytes",
     }
     result: dict[str, Any] = {
-        "schema": "larp-linux-memory-pressure@1",
+        "schema": "fervor-linux-memory-pressure@1",
         "pid": pid,
         "samples": rows,
         "elapsed_sec": round(elapsed_sec, 3),
@@ -395,7 +395,7 @@ def run_capture(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Sample Linux process memory and swap pressure from procfs.")
-    parser.add_argument("--pid", required=True, type=int, help="host Linux PID of the target process under Proton (not the larp.sh launcher)")
+    parser.add_argument("--pid", required=True, type=int, help="host Linux PID of the target process under Proton (not the fervor.sh launcher)")
     parser.add_argument("--output", required=True, type=Path, help="CSV output path; a sibling summary JSON is also written")
     parser.add_argument("--duration-sec", type=float, default=300.0, help="capture duration (default: 300)")
     parser.add_argument("--interval-sec", type=float, default=1.0, help="process/system sample interval (default: 1)")
