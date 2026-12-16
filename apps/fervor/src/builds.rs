@@ -2,7 +2,7 @@
 //! switching between them, installing the newest release from GitHub, and
 //! moving the older package's files out of the way.
 
-use crate::launch::{ENGINE_EXE, VELOX_ENGINE_EXE, hidden};
+use crate::launch::{ENGINE_EXE, hidden};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::io;
@@ -26,7 +26,7 @@ impl Build {
     }
 
     fn engine(&self) -> Option<PathBuf> {
-        [ENGINE_EXE, VELOX_ENGINE_EXE, "larp.exe"]
+        [ENGINE_EXE, "larp.exe"]
             .into_iter()
             .map(|n| self.dir.join("bin").join(n))
             .find(|p| p.is_file())
@@ -53,11 +53,7 @@ pub fn sha256_of(path: &Path) -> io::Result<String> {
 }
 
 fn stated_sha(dir: &Path) -> Option<String> {
-    [
-        "fervor-engine.exe.sha256",
-        "velox-engine.exe.sha256",
-        "larp.exe.sha256",
-    ]
+    ["fervor-engine.exe.sha256", "larp.exe.sha256"]
         .into_iter()
         .find_map(|n| fs::read_to_string(dir.join(n)).ok())
         .and_then(|t| {
@@ -299,10 +295,9 @@ pub fn download(
     Ok(out)
 }
 
-/// Files of the packages Fervor started from, which the launcher replaces:
-/// LarpCity's scripts, then Velox's (Fervor's earlier name). Paths are
-/// relative to the Fervor folder.
-const OLDER_FILES: [&str; 25] = [
+/// Files of the LarpCity package Fervor started from, which the launcher
+/// replaces. Paths are relative to the Fervor folder.
+const OLDER_FILES: [&str; 17] = [
     "series-s.cmd",
     "series-x.cmd",
     "configure.cmd",
@@ -320,14 +315,6 @@ const OLDER_FILES: [&str; 25] = [
     "bin/configure.ps1",
     "bin/update-from-old-folder.ps1",
     "bin/larp.exe",
-    "Velox.exe",
-    "Velox.old.exe",
-    "velox.ini",
-    "bin/velox-engine.exe",
-    "velox-engine.exe.sha256",
-    "tools/Profile-Velox.ps1",
-    "cache/velox-shaders.txt",
-    "cache/velox-prepare-progress.txt",
 ];
 
 pub fn older_files(root: &Path) -> Vec<PathBuf> {

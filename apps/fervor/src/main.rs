@@ -221,10 +221,7 @@ impl App {
         if !app.root.join("fervor.ini").is_file() {
             // Keep what an older folder's options.ini and user.env said.
             app.save();
-            if app.root.join(config::VELOX_SETTINGS).is_file() {
-                app.note = "Your settings were brought over from velox.ini (Velox is Fervor's earlier name)."
-                    .to_owned();
-            } else if app.root.join("options.ini").is_file() {
+            if app.root.join("options.ini").is_file() {
                 app.note =
                     "Your settings were brought over from options.ini and user.env.".to_owned();
             }
@@ -2261,7 +2258,7 @@ impl App {
             look::card(ui, |ui| {
                 look::section(ui, "Older files");
                 ui.label(format!(
-                    "{} files from the packages Fervor started from are still here (old start scripts, Velox's launcher, engine and settings). \
+                    "{} files from the packages Fervor started from are still here (LarpCity's old start scripts, engine and settings). \
                      The launcher replaces them.",
                     older.len()
                 ));

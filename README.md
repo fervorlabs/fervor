@@ -1,6 +1,6 @@
 # Fervor
 
-Fervor (formerly Velox) is a performance-focused fork of LarpCity
+Fervor is a performance-focused fork of LarpCity
 (`larpcity/larp`, no longer online), a compatibility layer that runs an Xbox
 Series title on Windows from files the user supplies. Fervor is its own build
 and was never an official LarpCity release.
@@ -58,9 +58,9 @@ v1.3.1 gave 20 to 30 fps in the city.
   Direct3D 12, bound to the P-cores, so the game's threads go back to the
   game sooner (LarpCity's `LARP_DEFER_LISTS`). Copies of buffers no longer
   wait for the card's render-target and depth work to drain (LarpCity's
-  `LARP_SCOPED_COPY_BARRIER`). Velox 0.7.0 turned both on; from Velox 0.7.1
-  they are off again while a texture and model corruption seen on 0.7.0 is
-  looked into. Either can be turned on with `=1` in `extra.env`.
+  `LARP_SCOPED_COPY_BARRIER`). Both are off by default while a texture and
+  model corruption seen with them on is looked into. Either can be turned on
+  with `=1` in `extra.env`.
 - **Less RAM in use:** the NVIDIA driver maps its shader cache files into the
   game and the pages it read while the pipelines were made stayed counted as
   RAM in use for the whole session (gigabytes on a large cache). Fervor gives
@@ -122,12 +122,7 @@ v1.3.1 gave 20 to 30 fps in the city.
    runs on its own: no LarpCity files are needed.
 3. Open `Fervor.exe`. On the Setup tab, choose the game folder, set the
    high-performance GPU and the NVIDIA shader heap.
-4. Coming from a Velox folder? Unpack over it: the launcher reads your
-   `velox.ini`, saves it as `fervor.ini`, and the Builds tab moves Velox's
-   launcher, engine and settings file to `_old\`. Set the high-performance GPU
-   and the shader heap again on the Setup tab: both are tied to the engine's
-   file name, which is now `fervor-engine.exe`. Coming from a LarpCity folder
-   instead? Unpack over a copy of it: your
+4. Coming from a LarpCity folder? Unpack over a copy of it: your
    `options.ini` and `user.env` settings are brought over, and the Builds tab
    moves the older package's scripts to `_old\`. Set the high-performance GPU
    and the shader heap again (both are tied to the engine's file name).

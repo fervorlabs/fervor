@@ -4,9 +4,8 @@
 //! `NAME=value` lines) adds variables of its own after them, for settings
 //! the launcher has no control for.
 //!
-//! A folder Velox (Fervor's earlier name) set up has `velox.ini`, and
-//! one set up by the older scripts `options.ini` and `user.env`: [`load`]
-//! reads those when there is no `fervor.ini` yet.
+//! A folder set up by the older scripts has `options.ini` and `user.env`:
+//! [`load`] reads those when there is no `fervor.ini` yet.
 
 use std::fs;
 use std::io;
@@ -237,23 +236,16 @@ fn apply(s: &mut Settings, key: &str, v: &str) {
     }
 }
 
-/// The settings file Velox, Fervor's earlier name, kept: the same
-/// lines as `fervor.ini`.
-pub const VELOX_SETTINGS: &str = "velox.ini";
-
-/// The settings in `fervor.ini`; in a folder Velox set up, those of
-/// `velox.ini`; or, in a folder the older scripts set up, those of
-/// `options.ini` and `user.env`.
+/// The settings in `fervor.ini`; or, in a folder the older scripts set up,
+/// those of `options.ini` and `user.env`.
 pub fn load(root: &Path) -> Settings {
     let mut s = Settings::default();
-    for file in ["fervor.ini", VELOX_SETTINGS] {
-        let text = read_or_empty(&root.join(file)).unwrap_or_default();
-        if !text.trim().is_empty() {
-            for (k, v) in ini_pairs(&text) {
-                apply(&mut s, &k, &v);
-            }
-            return s;
+    let text = read_or_empty(&root.join("fervor.ini")).unwrap_or_default();
+    if !text.trim().is_empty() {
+        for (k, v) in ini_pairs(&text) {
+            apply(&mut s, &k, &v);
         }
+        return s;
     }
     for (k, v) in ini_pairs(&read_or_empty(&root.join("options.ini")).unwrap_or_default()) {
         if k == "frame_rate" || k == "stream_budget" {
@@ -513,35 +505,12 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(get(&off).as_deref(), Some("1"));
-        // A settings file from before Velox 0.6.2 has no mods line: mods load.
+        // A settings file with no mods line: mods load.
         let mut back = Settings::default();
         for (k, v) in ini_pairs("discord = 1\r\n") {
             apply(&mut back, &k, &v);
         }
         assert!(back.mods);
-    }
-
-    #[test]
-    fn velox_ini_is_read_until_there_is_a_fervor_ini() {
-        let root = std::env::temp_dir().join(format!("fervor-config-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(&root).unwrap();
-        let velox = Settings {
-            frame_rate: 40,
-            crowd: Some(50),
-            ..Settings::default()
-        };
-        fs::write(root.join(VELOX_SETTINGS), render(&velox)).unwrap();
-        let read = load(&root);
-        assert_eq!((read.frame_rate, read.crowd), (40, Some(50)));
-        let fervor = Settings {
-            frame_rate: 60,
-            ..Settings::default()
-        };
-        save(&root, &fervor).unwrap();
-        let read = load(&root);
-        assert_eq!((read.frame_rate, read.crowd), (60, None));
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

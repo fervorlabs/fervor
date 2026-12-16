@@ -21,10 +21,9 @@ pub fn hidden(cmd: &mut Command) -> &mut Command {
     cmd
 }
 
-/// The engine's file name. A folder set up by Velox (Fervor's earlier name),
-/// or before Velox 0.2, has an older name, which [`engine`] still finds.
+/// The engine's file name. A folder set up by LarpCity's package has its
+/// older name, which [`engine`] still finds.
 pub const ENGINE_EXE: &str = "fervor-engine.exe";
-pub const VELOX_ENGINE_EXE: &str = "velox-engine.exe";
 const OLDER_ENGINE_EXE: &str = "larp.exe";
 
 /// Engine switches Fervor turns on for every start; `extra.env`, read after
@@ -34,12 +33,10 @@ const OLDER_ENGINE_EXE: &str = "larp.exe";
 /// the threads that record the command lists raised to the title's job
 /// threads' priority (LarpCity #6004).
 ///
-/// Velox 0.7.0 also turned on `LARP_DEFER_LISTS` (LarpCity #6273) and
-/// `LARP_SCOPED_COPY_BARRIER` (LarpCity #6560). Velox 0.7.1 left both at the
-/// engine's default (off) again: a fresh 0.7.0 install showed a model with a
-/// wrong texture and one with most of its head missing, and these two were
-/// the only default changes in how lists are recorded. `extra.env` can still
-/// turn either on (`=1`).
+/// `LARP_DEFER_LISTS` (LarpCity #6273) and `LARP_SCOPED_COPY_BARRIER`
+/// (LarpCity #6560) stay at the engine's default (off): with both on, a fresh
+/// install showed a model with a wrong texture and one with most of its head
+/// missing. `extra.env` can still turn either on (`=1`).
 const FERVOR_DEFAULTS: [(&str, &str); 2] = [
     ("LARP_COMMITTED_RT_PLACED_TEST", "1"),
     ("LARP_OPT_RECORD_PRIORITY", "1"),
@@ -47,7 +44,7 @@ const FERVOR_DEFAULTS: [(&str, &str); 2] = [
 
 pub fn engine(root: &Path) -> Option<PathBuf> {
     let bin = root.join("bin");
-    [ENGINE_EXE, VELOX_ENGINE_EXE, OLDER_ENGINE_EXE]
+    [ENGINE_EXE, OLDER_ENGINE_EXE]
         .into_iter()
         .map(|n| bin.join(n))
         .find(|p| p.is_file())

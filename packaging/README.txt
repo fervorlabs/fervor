@@ -50,14 +50,6 @@ shaders, when they need it) stays at the top right on every page.
 In the game: F9 performance panel (press again for the Fervor card: frame
 rate, lows, frame graph, GPU, CPU per thread and memory), F10 settings menu.
 
-FROM VELOX
-----------
-Fervor was called Velox before. Unpack this zip over your Velox folder
-and open Fervor.exe: your velox.ini settings are brought over, and the Builds
-tab moves Velox.exe, bin\velox-engine.exe and velox.ini to _old\. On the
-Setup tab, set the high-performance GPU and the NVIDIA shader heap again:
-Windows ties both to the engine's file name, now bin\fervor-engine.exe.
-
 FILES
 -----
   Fervor.exe             the launcher
