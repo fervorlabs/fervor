@@ -1,0 +1,53 @@
+[package]
+name = "fervor-engine"
+description = "Command-line front end: inspect, census, convert, run."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+fervor-core.workspace = true
+fervor-pe.workspace = true
+fervor-loader.workspace = true
+fervor-hle.workspace = true
+fervor-shader = { workspace = true, features = ["host"] }
+fervor-game.workspace = true
+# Only for the diagnostics build's counting allocator (`main.rs` `HEAP`).
+fervor-gpu.workspace = true
+mimalloc.workspace = true
+anyhow.workspace = true
+blake3.workspace = true
+iced-x86.workspace = true
+memchr.workspace = true
+clap.workspace = true
+walkdir.workspace = true
+fervor-tracy.workspace = true
+tracing.workspace = true
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_LibraryLoader", "Win32_System_SystemInformation"] }
+
+[features]
+# Debug-level logs and the debugging switches (frame capture, stack dumps,
+# the host debug layer, scripted keys). Off in a plain release build.
+diagnostics = [
+    "fervor-core/diagnostics",
+    "fervor-gpu/diagnostics",
+    "fervor-hle/diagnostics",
+    "fervor-loader/diagnostics",
+    "fervor-shader/diagnostics",
+]
+# A Tracy profiler client (`fervor-tracy`): zones, frame marks, plots and
+# thread names for `tracy-profiler` or `tracy-capture` to read. Off in the
+# release and diag builds.
+tracy = ["fervor-tracy/tracy"]
+# NVIDIA's Aftermath on Windows (`fervor-gpu` `aftermath.rs`, `FERVOR_AFTERMATH`): built only
+# when asked for (`--features aftermath`).
+aftermath = ["fervor-hle/aftermath"]
+# The training build for profile-guided optimization: writes the counts of a
+# build compiled with `-Cprofile-generate` while the game runs (`pgo.rs`).
+# Only with that flag: without it the profiler runtime is not linked.
+pgo-train = []
+
+[lints]
+workspace = true
