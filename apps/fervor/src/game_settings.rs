@@ -118,7 +118,7 @@ fn title_id_in(manifest: &str) -> Option<u32> {
 }
 
 /// A `key = value` line's key and value (an inline comment left out).
-fn entry(line: &str) -> Option<(&str, &str)> {
+pub fn entry(line: &str) -> Option<(&str, &str)> {
     let t = line.trim();
     if t.is_empty() || t.starts_with([';', '#', '[']) {
         return None;

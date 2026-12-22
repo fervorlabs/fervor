@@ -14,7 +14,7 @@ pub struct ControlsView {
     /// Read the file again before the next look.
     pub stale: bool,
     read: Option<Result<Controls, String>>,
-    filter: String,
+    pub filter: String,
     /// The part of the page shown, from 0: the keys by when they count, then
     /// the mouse.
     part: usize,

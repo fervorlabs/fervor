@@ -19,10 +19,11 @@ mod mods;
 mod pages;
 mod pc;
 mod prepare;
+mod profiles;
 mod saves;
 mod setup;
 
-use config::{Console, Cores, DENSITIES, Overlay, RESOLUTIONS, Settings};
+use config::{Console, RESOLUTIONS, Settings};
 use eframe::egui::{self, RichText};
 use look::{GOOD, RED, TEXT, WARN, WEAK};
 use std::collections::{BTreeMap, BTreeSet};
@@ -183,6 +184,7 @@ struct App {
     console: ConsoleView,
     saves_view: pages::SavesView,
     controls_view: pages::ControlsView,
+    settings_view: pages::SettingsView,
     /// The last run's crash, until the next start.
     crash: Option<crash::Crash>,
     /// When the page shown was picked, for its fade-in.
@@ -239,6 +241,7 @@ impl App {
             },
             saves_view: pages::SavesView::default(),
             controls_view: pages::ControlsView::default(),
+            settings_view: pages::SettingsView::default(),
             crash: None,
             page_at: Instant::now(),
             root,
@@ -522,7 +525,7 @@ impl App {
             Tab::Play => self.play_tab(ui, ctx),
             Tab::PcCheck => self.pc_tab(ui, ctx),
             Tab::Graphics => self.graphics_tab(ui),
-            Tab::Settings => self.settings_tab(ui),
+            Tab::Settings => self.settings_tab(ui, ctx),
             Tab::Mods => self.mods_tab(ui),
             Tab::Controls => self.controls_tab(ui, ctx),
             Tab::Saves => self.saves_tab(ui, ctx),
@@ -544,6 +547,7 @@ impl App {
             Tab::Graphics if self.game_edits.is_empty() => self.load_game_settings(),
             Tab::Console => self.console.read_at = None,
             Tab::Controls => self.controls_view.stale = true,
+            Tab::Settings => self.settings_view.stale = true,
             Tab::Saves => self.saves_view.stale = true,
             _ => {}
         }
@@ -1592,202 +1596,6 @@ impl App {
             Err(e) => format!("Could not write {}: {e}", path.display()),
         };
         self.load_game_settings();
-    }
-
-    fn settings_tab(&mut self, ui: &mut egui::Ui) {
-        look::title(
-            ui,
-            "Settings",
-            "Saved as you change them and used at the next start. Upscaler, frame generation and the game's own options are on the Graphics tab.",
-        );
-        let s = &mut self.settings;
-        look::group(ui, "Display");
-        look::row(
-            ui,
-            "Output resolution",
-            "The size of the picture sent to the screen. Game setting keeps the game's own.",
-            |ui| {
-                let shown = s
-                    .resolution
-                    .as_deref()
-                    .and_then(|r| RESOLUTIONS.iter().find(|(v, _)| *v == r).map(|(_, l)| *l))
-                    .unwrap_or("Game setting");
-                egui::ComboBox::from_id_salt("resolution")
-                    .selected_text(shown)
-                    .width(190.0)
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut s.resolution, None, "Game setting");
-                        for (value, label) in RESOLUTIONS {
-                            ui.selectable_value(&mut s.resolution, Some(value.to_owned()), label);
-                        }
-                    });
-            },
-        );
-        look::row(
-            ui,
-            "Render scale",
-            "The share of the output the game draws before upscaling. Game setting follows its menu (F10).",
-            |ui| {
-                if let Some(f) = &mut s.render_scale {
-                    ui.add(egui::Slider::new(f, 0.33..=1.0).fixed_decimals(2));
-                }
-                let mut custom = s.render_scale.is_some();
-                if look::segmented(
-                    ui,
-                    &mut custom,
-                    &[(false, "Game setting"), (true, "Override")],
-                )
-                .changed()
-                {
-                    s.render_scale = custom.then_some(0.5);
-                }
-            },
-        );
-        look::row(
-            ui,
-            "Performance panel",
-            "The frame rate panel in game. F9 shows or hides it.",
-            |ui| {
-                look::segmented(
-                    ui,
-                    &mut s.overlay,
-                    &[
-                        (Overlay::Off, "Off"),
-                        (Overlay::Small, "Small"),
-                        (Overlay::Medium, "Detailed"),
-                    ],
-                );
-            },
-        );
-        look::row(
-            ui,
-            "HDR output",
-            "HDR10, for HDR screens with HDR turned on in Windows.",
-            |ui| look::switch(ui, &mut s.hdr),
-        );
-
-        look::group(ui, "Performance");
-        look::row(
-            ui,
-            "Frame rate cap",
-            "The most frames a second the game runs at.",
-            |ui| {
-                look::segmented(
-                    ui,
-                    &mut s.frame_rate,
-                    &[(30, "30 fps"), (40, "40 fps"), (60, "60 fps")],
-                );
-            },
-        );
-        let custom_budget = &mut self.custom_budget;
-        look::row(
-            ui,
-            "Streaming budget",
-            "Card memory for the game's textures. On Series S, 4000 MB keeps every texture sharp.",
-            |ui| {
-                if let Some(mb) = &mut s.stream_budget_mb {
-                    ui.add(
-                        egui::DragValue::new(mb)
-                            .range(1000..=8000)
-                            .speed(50)
-                            .suffix(" MB"),
-                    );
-                    *custom_budget = *mb;
-                }
-                let mut fixed = s.stream_budget_mb.is_some();
-                if look::segmented(ui, &mut fixed, &[(false, "Automatic"), (true, "Fixed")])
-                    .changed()
-                {
-                    s.stream_budget_mb = fixed.then_some(*custom_budget);
-                }
-            },
-        );
-        look::row(
-            ui,
-            "CPU cores",
-            match s.cores {
-                Cores::Performance => {
-                    "The game's threads stay on the performance cores. Best on Intel CPUs with E-cores."
-                }
-                Cores::All => {
-                    "Windows may also use the efficiency cores: slower on Intel CPUs with E-cores."
-                }
-                Cores::Console => {
-                    "One core for each of the console's cores, as the game places them."
-                }
-            },
-            |ui| {
-                let shown = match s.cores {
-                    Cores::Performance => "Performance cores (default)",
-                    Cores::All => "All cores",
-                    Cores::Console => "Console layout",
-                };
-                egui::ComboBox::from_id_salt("cores")
-                    .selected_text(shown)
-                    .width(230.0)
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(
-                            &mut s.cores,
-                            Cores::Performance,
-                            "Performance cores (default)",
-                        );
-                        ui.selectable_value(&mut s.cores, Cores::All, "All cores");
-                        ui.selectable_value(&mut s.cores, Cores::Console, "Console layout");
-                    });
-            },
-        );
-
-        look::group(ui, "World");
-        for (label, id, value) in [
-            ("Crowd density", "crowd", &mut s.crowd),
-            ("Traffic density", "traffic", &mut s.traffic),
-        ] {
-            look::row(
-                ui,
-                label,
-                "Lower is easier on the CPU in busy streets. Game setting follows its menu (F10).",
-                |ui| {
-                    let shown =
-                        value.map_or_else(|| "Game setting".to_owned(), |n| format!("{n}%"));
-                    egui::ComboBox::from_id_salt(id)
-                        .selected_text(shown)
-                        .width(190.0)
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(value, None, "Game setting");
-                            for n in DENSITIES {
-                                ui.selectable_value(value, Some(n), format!("{n}%"));
-                            }
-                        });
-                },
-            );
-        }
-
-        look::group(ui, "Extras");
-        look::row(
-            ui,
-            "Intro video",
-            "Plays the game's intro films at the start.",
-            |ui| look::switch(ui, &mut s.intro),
-        );
-        look::row(
-            ui,
-            "Discord status",
-            "Shows \"Playing Fervor\" on your Discord profile, with the console, the frame rate and the time played. Discord must be open on this PC.",
-            |ui| look::switch(ui, &mut s.discord),
-        );
-        look::row(
-            ui,
-            "Mods",
-            "Loads the mods in the mods folder (Mods tab) when the game starts.",
-            |ui| look::switch(ui, &mut s.mods),
-        );
-        ui.add_space(10.0);
-        if ui.button("Reset to defaults").clicked() {
-            self.settings = Settings {
-                console: self.settings.console,
-                ..Settings::default()
-            };
-        }
     }
 
     /// The Play page's "Start in Safe Mode" box. Ticked while the setting

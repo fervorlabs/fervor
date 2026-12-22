@@ -122,6 +122,11 @@ Fervor started from gave 20 to 30 fps in the city.
   with a press: a key already in use moves and the page says from where, one
   that Fervor itself uses is refused, and each change can be undone. It edits
   the engine's own `controls.ini`; mouse speed and driving options too.
+- **Profiles and a search for settings:** the Settings page keeps everything
+  on the Settings and Graphics tabs under a name (`profiles\*.ini`), says how
+  many settings each profile would change, and takes one back with Undo; its
+  search also finds the options of the Graphics and Controls pages and opens
+  them.
 - **The launcher's look:** pages as tabs along the top with PLAY at the top
   right, settings as full-width rows (name, what it does, its control on the
   right) with switches, a Console page that shows the game's log as it is

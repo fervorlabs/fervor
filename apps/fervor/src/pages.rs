@@ -4,6 +4,8 @@ mod controls;
 mod crash;
 mod health;
 mod saves;
+mod settings;
 
 pub use controls::ControlsView;
 pub use saves::SavesView;
+pub use settings::SettingsView;

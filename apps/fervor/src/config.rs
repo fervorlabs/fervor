@@ -244,8 +244,13 @@ fn apply(s: &mut Settings, key: &str, v: &str) {
 
 /// The settings in `fervor.ini` (the defaults where there is none).
 pub fn load(root: &Path) -> Settings {
+    parse(&read_or_empty(&root.join("fervor.ini")).unwrap_or_default())
+}
+
+/// The settings a text like `fervor.ini` has, the defaults for the rest.
+pub fn parse(text: &str) -> Settings {
     let mut s = Settings::default();
-    for (k, v) in ini_pairs(&read_or_empty(&root.join("fervor.ini")).unwrap_or_default()) {
+    for (k, v) in ini_pairs(text) {
         apply(&mut s, &k, &v);
     }
     s

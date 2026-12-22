@@ -31,7 +31,9 @@ shaders, when they need it) stays at the top right on every page.
   Settings tab  Frame rate cap, streaming budget, performance panel, render
                 scale, output resolution, CPU cores, crowd and traffic
                 density (lower them if busy streets are slow), HDR. Saved
-                as you change them.
+                as you change them. Profiles keep all of this and the
+                Graphics tab under a name, to change between setups with
+                one click. Find looks in Settings, Graphics and Controls.
   Controls tab  What each key does in the game: click a key, then press the
                 new one. Undo takes back the last change, and Back to Classic
                 PC all of them. Mouse speed and driving options too. While
@@ -80,6 +82,7 @@ FILES
   cache\                 compiled shaders (do not delete: rebuilding is slow)
   data\                  your SAVES and in-game settings (do not delete)
   save-backups\          backups of your saves (Saves tab)
+  profiles\              your settings profiles (Settings tab)
   logs\play.log          the last session's log
 
 LICENSE
