@@ -5,7 +5,7 @@
 
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The layout: the engine's Classic PC one (Shift runs and is the nitro at the
 /// wheel, Space jumps, R reloads, Ctrl crouches, F and E enter vehicles and
@@ -85,20 +85,25 @@ aim_key = none
 wheel_radial_panels = 1
 ";
 
-/// Writes [`LAYOUT`] as `root\controls.ini` when no `controls.ini` is where
-/// the engine looks for one (the Fervor folder, the title's data folder,
-/// `bin`), or where the Fervor folder's is [`LAYOUT_0_6_0`] unchanged. True
-/// if it wrote the file.
-pub fn write_if_missing(root: &Path) -> io::Result<bool> {
-    let own = root.join("controls.ini");
-    let written_by_0_6_0 =
-        fs::read_to_string(&own).is_ok_and(|text| text.replace("\r\n", "\n") == LAYOUT_0_6_0);
-    let existing = [
-        own.clone(),
+/// Where the engine looks for `controls.ini`, in its order: the Fervor folder,
+/// the title's data folder, `bin`.
+pub fn places(root: &Path) -> [PathBuf; 3] {
+    [
+        root.join("controls.ini"),
         root.join("data").join("7952987A").join("controls.ini"),
         root.join("bin").join("controls.ini"),
-    ];
-    if !written_by_0_6_0 && existing.iter().any(|p| p.exists()) {
+    ]
+}
+
+/// Writes [`LAYOUT`] as `root\controls.ini` when no `controls.ini` is where
+/// the engine looks for one ([`places`]), or where the Fervor folder's is
+/// [`LAYOUT_0_6_0`] unchanged. True if it wrote the file.
+pub fn write_if_missing(root: &Path) -> io::Result<bool> {
+    let places = places(root);
+    let own = &places[0];
+    let written_by_0_6_0 =
+        fs::read_to_string(own).is_ok_and(|text| text.replace("\r\n", "\n") == LAYOUT_0_6_0);
+    if !written_by_0_6_0 && places.iter().any(|p| p.exists()) {
         return Ok(false);
     }
     fs::write(own, LAYOUT.replace('\n', "\r\n"))?;

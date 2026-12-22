@@ -2,6 +2,7 @@
 //! mods, and start the game. It lives in the Fervor folder, beside `bin\`.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+mod bindings;
 mod builds;
 mod config;
 mod console;
@@ -10,6 +11,7 @@ mod crash;
 mod fgpack;
 mod game_settings;
 mod health;
+mod keys;
 mod launch;
 mod logs;
 mod look;
@@ -80,6 +82,7 @@ enum Tab {
     PcCheck,
     Graphics,
     Settings,
+    Controls,
     Mods,
     Saves,
     Setup,
@@ -88,11 +91,12 @@ enum Tab {
     About,
 }
 
-const TABS: [(Tab, &str); 10] = [
+const TABS: [(Tab, &str); 11] = [
     (Tab::Play, "Play"),
     (Tab::PcCheck, "PC check"),
     (Tab::Graphics, "Graphics"),
     (Tab::Settings, "Settings"),
+    (Tab::Controls, "Controls"),
     (Tab::Mods, "Mods"),
     (Tab::Saves, "Saves"),
     (Tab::Setup, "Setup"),
@@ -178,6 +182,7 @@ struct App {
     shaders: Option<ShaderState>,
     console: ConsoleView,
     saves_view: pages::SavesView,
+    controls_view: pages::ControlsView,
     /// The last run's crash, until the next start.
     crash: Option<crash::Crash>,
     /// When the page shown was picked, for its fade-in.
@@ -233,6 +238,7 @@ impl App {
                 read_at: None,
             },
             saves_view: pages::SavesView::default(),
+            controls_view: pages::ControlsView::default(),
             crash: None,
             page_at: Instant::now(),
             root,
@@ -518,6 +524,7 @@ impl App {
             Tab::Graphics => self.graphics_tab(ui),
             Tab::Settings => self.settings_tab(ui),
             Tab::Mods => self.mods_tab(ui),
+            Tab::Controls => self.controls_tab(ui, ctx),
             Tab::Saves => self.saves_tab(ui, ctx),
             Tab::Setup => self.setup_tab(ui, ctx),
             Tab::Builds => self.builds_tab(ui, ctx),
@@ -536,6 +543,7 @@ impl App {
             Tab::Mods => self.refresh_mods(),
             Tab::Graphics if self.game_edits.is_empty() => self.load_game_settings(),
             Tab::Console => self.console.read_at = None,
+            Tab::Controls => self.controls_view.stale = true,
             Tab::Saves => self.saves_view.stale = true,
             _ => {}
         }
@@ -2465,6 +2473,7 @@ impl eframe::App for App {
             self.load_game_settings();
             self.shaders = None;
             self.saves_view.stale = true;
+            self.controls_view.stale = true;
             if stopped {
                 self.note = "The game was stopped.".to_owned();
             } else {
@@ -2596,7 +2605,7 @@ fn main() -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Fervor")
         .with_inner_size([1120.0, 720.0])
-        .with_min_inner_size([1040.0, 540.0])
+        .with_min_inner_size([1110.0, 540.0])
         .with_drag_and_drop(true);
     if let Some(icon) = look::logo() {
         viewport = viewport.with_icon(icon);

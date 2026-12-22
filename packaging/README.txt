@@ -32,6 +32,10 @@ shaders, when they need it) stays at the top right on every page.
                 scale, output resolution, CPU cores, crowd and traffic
                 density (lower them if busy streets are slow), HDR. Saved
                 as you change them.
+  Controls tab  What each key does in the game: click a key, then press the
+                new one. Undo takes back the last change, and Back to Classic
+                PC all of them. Mouse speed and driving options too. While
+                the game is open, use F10 -> Controls instead.
   Play tab      PLAY, and Prepare shaders: after an update the game builds
                 its shaders at its menu (20 to 30 minutes); Prepare shaders
                 builds them before you play, with a progress bar and
@@ -70,7 +74,7 @@ FILES
   bin\D3D12\             Direct3D 12 Agility SDK (Microsoft)
   bin\dlss\              NVIDIA DLSS, with its license
   bin\*.dll              Visual C++ runtime (Microsoft)
-  controls.ini           key bindings (Classic PC layout; F10 -> Controls)
+  controls.ini           key bindings (Controls tab; F10 -> Controls in game)
   controls.example.ini   every key binding, explained
   mods\                  your mods: .asi and .dll files load at the start
   cache\                 compiled shaders (do not delete: rebuilding is slow)

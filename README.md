@@ -117,6 +117,11 @@ Fervor started from gave 20 to 30 fps in the city.
   Windows name; and in the PC check, what in Windows makes the game crash or
   run slow (page file, disk, shader heap, driver, power, controller remappers)
   with a Fix button where the launcher can put it right.
+- **The keys in the launcher:** a Controls page names what each key does in the
+  player's words (on foot, at the wheel, menus, puzzles, flying) and changes it
+  with a press: a key already in use moves and the page says from where, one
+  that Fervor itself uses is refused, and each change can be undone. It edits
+  the engine's own `controls.ini`; mouse speed and driving options too.
 - **The launcher's look:** pages as tabs along the top with PLAY at the top
   right, settings as full-width rows (name, what it does, its control on the
   right) with switches, a Console page that shows the game's log as it is
