@@ -175,6 +175,11 @@ pub fn title_records(what: Option<&'static str>) -> Option<&'static str> {
     SCOPE.replace(what)
 }
 
+/// What the title is recording on this thread ([`title_records`]).
+pub(crate) fn recorded() -> Option<&'static str> {
+    SCOPE.get()
+}
+
 /// The timestamps of a list and where they are read.
 struct Stamps {
     heap: ID3D12QueryHeap,
@@ -192,6 +197,9 @@ struct Stamps {
 struct Mark {
     scope: Option<&'static str>,
     name: Cow<'static, str>,
+    /// The draws and dispatches it stands for, counted for the frame lab
+    /// (`crate::framelab`) alone.
+    works: u32,
 }
 
 #[derive(Default)]
@@ -208,6 +216,19 @@ struct Marks {
     /// The close measured its read-back ([`PROBE_EVERY`]): one more
     /// timestamp is behind those, taken after a read-back.
     probed: bool,
+    /// The list's count of what the card's stages ran, made at the first
+    /// recording that counts, and how far this recording's is.
+    counter: Option<crate::framelab::Counter>,
+    counting: Counting,
+}
+
+/// How far a recording's count of the card's stages is.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum Counting {
+    #[default]
+    Not,
+    Begun,
+    Ended,
 }
 
 // SAFETY: the pointer is into a mapped buffer the struct owns.
@@ -234,7 +255,7 @@ impl OnList {
         self.key.store(0, Ordering::Relaxed);
         let mut m = self.marks();
         m.marks.clear();
-        (m.on, m.closed, m.probed) = (false, 0, false);
+        (m.on, m.closed, m.probed, m.counting) = (false, 0, false, Counting::Not);
     }
 }
 
@@ -345,6 +366,10 @@ pub(crate) fn mark(list: &HostList, what: u64, name: impl FnOnce() -> Cow<'stati
     let key = (what ^ scope.map_or(0, |s| (s.as_ptr() as u64).rotate_left(32))) | 1;
     if list.zones.key.load(Ordering::Relaxed) != key {
         marked(&list.list, &list.zones, key, scope, name());
+    } else if crate::framelab::running()
+        && let Some(last) = list.zones.marks().marks.last_mut()
+    {
+        last.works += 1;
     }
 }
 
@@ -374,6 +399,15 @@ fn marked(
     if !m.on {
         return;
     }
+    if m.marks.is_empty() && crate::framelab::counts() {
+        if m.counter.is_none() {
+            m.counter = crate::framelab::Counter::new();
+        }
+        if let Some(counter) = &m.counter {
+            counter.begin(list);
+            m.counting = Counting::Begun;
+        }
+    }
     if m.marks.len() == limit() {
         FULL.fetch_add(1, Ordering::Relaxed);
         return;
@@ -383,7 +417,7 @@ fn marked(
         // SAFETY: an open list and its own heap.
         unsafe { list.EndQuery(&stamps.heap, D3D12_QUERY_TYPE_TIMESTAMP, at) };
     }
-    m.marks.push(Mark { scope, name });
+    m.marks.push(Mark { scope, name, works: 1 });
 }
 
 /// At the close of `list`, behind everything recorded into it: the last
@@ -405,6 +439,13 @@ fn close_on(list: &ID3D12GraphicsCommandList, zones: &OnList) {
     let Some(stamps) = &m.stamps else {
         return;
     };
+    let counted = match &m.counter {
+        Some(counter) if m.counting == Counting::Begun => {
+            counter.end(list);
+            true
+        }
+        _ => false,
+    };
     // One close in so many measures what the read-back takes: the same
     // read-back first, into the buffer's second half, and a timestamp
     // behind it. The read-back that counts then takes that timestamp too.
@@ -420,6 +461,9 @@ fn close_on(list: &ID3D12GraphicsCommandList, zones: &OnList) {
         list.ResolveQueryData(&stamps.heap, D3D12_QUERY_TYPE_TIMESTAMP, 0, count + 1 + u32::from(probed), &stamps.back, 0);
     }
     (m.closed, m.probed) = (count as usize + 1, probed);
+    if counted {
+        m.counting = Counting::Ended;
+    }
 }
 
 /// A list's read-back of its timestamps is on the card behind its last
@@ -875,6 +919,12 @@ fn landed_on(queue: usize, zones: &OnList, sent: Sending) -> Option<u64> {
     let closed_at = t[m.closed - 1];
     if times() {
         sum(queue, &m.marks, t);
+        if m.counting == Counting::Ended
+            && let Some(counter) = &m.counter
+        {
+            // The run is over, as above.
+            count_stages(queue, &m.marks, &counter.read());
+        }
         // The list's end: its close, or behind the read-back a close that
         // measured it took first, so that the time to the next list holds
         // one read-back as any list's does.
@@ -933,6 +983,11 @@ struct Sum {
 struct QueueSums {
     marks: std::collections::HashMap<String, Sum>,
     phases: std::collections::HashMap<&'static str, Sum>,
+    /// For the frame lab: the kinds of work of each phase, with their draws
+    /// and dispatches; and what the card's stages ran, by the first phase of
+    /// each list.
+    within: std::collections::HashMap<&'static str, std::collections::HashMap<Cow<'static, str>, (Sum, u64)>>,
+    stages: std::collections::HashMap<&'static str, crate::framelab::Stages>,
 }
 
 /// [`QueueSums`] per host queue.
@@ -976,6 +1031,36 @@ fn sum(queue: usize, marks: &[Mark], t: &[u64]) {
         s.longest = s.longest.max(ticks);
     }
     accumulate_phase_spans(&mut entry.phases, marks, t);
+    if crate::framelab::running() {
+        for (k, mark) in marks.iter().enumerate() {
+            let phase = entry.within.entry(mark.scope.unwrap_or(OUTSIDE_PHASES)).or_default();
+            let (sum, works) = phase.entry(mark.name.clone()).or_default();
+            let ticks = t[k + 1].saturating_sub(t[k]);
+            sum.stretches += 1;
+            sum.ticks += ticks;
+            sum.longest = sum.longest.max(ticks);
+            *works += u64::from(mark.works);
+        }
+    }
+}
+
+/// Adds what the card's stages ran for a landed list's marks to `queue`,
+/// under the first phase the list names.
+fn count_stages(queue: usize, marks: &[Mark], stages: &crate::framelab::Stages) {
+    let phase = marks.iter().find_map(|m| m.scope).unwrap_or(OUTSIDE_PHASES);
+    let mut guard = SUMS[queue].lock().unwrap_or_else(|e| e.into_inner());
+    guard.get_or_insert_with(Default::default).stages.entry(phase).or_default().add(stages);
+}
+
+/// Lets go what was summed since the last report.
+pub(crate) fn discard_sums() {
+    FRAMES.store(0, Ordering::Relaxed);
+    FULL.store(0, Ordering::Relaxed);
+    for queue in 0..2 {
+        drop(take_sums(queue));
+        drop(between(queue, 0));
+        *READ_BACKS[queue].lock().unwrap_or_else(|e| e.into_inner()) = Sum::default();
+    }
 }
 
 /// Drains a queue's per-mark and per-phase sums in one atomic snapshot.
@@ -1164,7 +1249,7 @@ pub(crate) fn report() {
             .map(|(_, hz)| hz)
             .filter(|&hz| hz != 0);
         let gaps = between(queue, hz.map_or(0, |hz| hz * SENT_LATE_MS / 1000));
-        let Some(QueueSums { marks: sums, phases: phase_sums }) = take_sums(queue) else {
+        let Some(QueueSums { marks: sums, phases: phase_sums, within, stages }) = take_sums(queue) else {
             continue;
         };
         let Some(hz) = hz else {
@@ -1173,6 +1258,7 @@ pub(crate) fn report() {
         let ms = |ticks: u64| ticks as f64 * 1e3 / hz as f64;
         queues[queue] = (sums.values().map(|s| ms(s.ticks)).sum::<f64>() / frames, sums.len());
         let tag = ["", " (compute queue)"][queue];
+        lab_lines(tag, frames, ms, within, stages);
         phases_all.extend(
             phase_sums
                 .into_iter()
@@ -1292,6 +1378,49 @@ pub(crate) fn report() {
              waits put on their queue ahead of them: {}",
             stood.join("; ")
         );
+    }
+}
+
+/// How many phases the frame lab's report opens up, and how many kinds of
+/// work of each it names.
+const PHASES_OPENED: usize = 14;
+const KINDS_NAMED: usize = 12;
+
+/// For the frame lab, of one queue (`tag`): the heaviest phases by the
+/// kinds of work in them, and what the card's stages ran.
+fn lab_lines(
+    tag: &str,
+    frames: f64,
+    ms: impl Fn(u64) -> f64,
+    within: std::collections::HashMap<&'static str, std::collections::HashMap<Cow<'static, str>, (Sum, u64)>>,
+    stages: std::collections::HashMap<&'static str, crate::framelab::Stages>,
+) {
+    let mut phases: Vec<(f64, &'static str, _)> = within
+        .into_iter()
+        .map(|(phase, kinds)| (kinds.values().map(|(s, _)| ms(s.ticks)).sum::<f64>() / frames, phase, kinds))
+        .collect();
+    phases.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(b.1)));
+    for (whole, phase, kinds) in phases.into_iter().take(PHASES_OPENED) {
+        let works: u64 = kinds.values().map(|(_, works)| works).sum();
+        let count = kinds.len();
+        let mut kinds: Vec<(f64, f64, Cow<'static, str>)> = kinds
+            .into_iter()
+            .map(|(name, (s, works))| (ms(s.ticks) / frames, works as f64 / frames, name))
+            .collect();
+        kinds.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.2.cmp(&b.2)));
+        let named: Vec<String> =
+            kinds.iter().take(KINDS_NAMED).map(|(ms, works, name)| format!("{name} {ms:.3} ({works:.1})")).collect();
+        tracing::info!(
+            "frame lab: {phase}{tag}: {whole:.3} ms a frame, {:.1} draws and dispatches of {count} kinds; the heaviest \
+             as ms a frame (draws and dispatches a frame): {}",
+            works as f64 / frames,
+            named.join("; ")
+        );
+    }
+    let mut stages: Vec<_> = stages.into_iter().collect();
+    stages.sort_by(|a, b| b.1.pixels().cmp(&a.1.pixels()).then(a.0.cmp(b.0)));
+    for (phase, stages) in stages {
+        tracing::info!("frame lab: {phase}{tag}, the lists that begin in it: {}", stages.line(frames));
     }
 }
 
@@ -1553,11 +1682,11 @@ mod phase_tests {
         const P21: &str = "phase 21: paraboloid shadows";
         const P35: &str = "phase 35: gbuffer";
         let marks = vec![
-            Mark { scope: Some(P21), name: Cow::Borrowed("draws: vs a + ps b") },
-            Mark { scope: Some(P21), name: Cow::Borrowed("draws: vs c + ps d") },
-            Mark { scope: None, name: Cow::Borrowed("barriers") },
-            Mark { scope: Some(P35), name: Cow::Borrowed("draws: vs e + ps f") },
-            Mark { scope: Some(P21), name: Cow::Borrowed("draws: vs a + ps b") },
+            Mark { scope: Some(P21), name: Cow::Borrowed("draws: vs a + ps b"), works: 1 },
+            Mark { scope: Some(P21), name: Cow::Borrowed("draws: vs c + ps d"), works: 1 },
+            Mark { scope: None, name: Cow::Borrowed("barriers"), works: 1 },
+            Mark { scope: Some(P35), name: Cow::Borrowed("draws: vs e + ps f"), works: 1 },
+            Mark { scope: Some(P21), name: Cow::Borrowed("draws: vs a + ps b"), works: 1 },
         ];
         let t = [100u64, 140, 210, 230, 530, 590];
         let mut sums = HashMap::new();
@@ -1588,8 +1717,8 @@ mod phase_tests {
         assert_ne!(a.as_ptr(), b.as_ptr(), "the test needs distinct allocations");
 
         let marks = vec![
-            Mark { scope: Some(a), name: Cow::Borrowed("draws: vs a + ps b") },
-            Mark { scope: Some(b), name: Cow::Borrowed("draws: vs c + ps d") },
+            Mark { scope: Some(a), name: Cow::Borrowed("draws: vs a + ps b"), works: 1 },
+            Mark { scope: Some(b), name: Cow::Borrowed("draws: vs c + ps d"), works: 1 },
         ];
         let t = [100u64, 140, 210];
         let mut sums = HashMap::new();
@@ -1618,10 +1747,10 @@ mod phase_tests {
         let writer_step = Arc::clone(&step);
         let writer = std::thread::spawn(move || {
             let marks = [
-                Mark { scope: Some(P21), name: Cow::Borrowed("draws: vs a + ps b") },
-                Mark { scope: Some(P21), name: Cow::Borrowed("draws: vs c + ps d") },
-                Mark { scope: None, name: Cow::Borrowed("barriers") },
-                Mark { scope: Some(P35), name: Cow::Borrowed("draws: vs e + ps f") },
+                Mark { scope: Some(P21), name: Cow::Borrowed("draws: vs a + ps b"), works: 1 },
+                Mark { scope: Some(P21), name: Cow::Borrowed("draws: vs c + ps d"), works: 1 },
+                Mark { scope: None, name: Cow::Borrowed("barriers"), works: 1 },
+                Mark { scope: Some(P35), name: Cow::Borrowed("draws: vs e + ps f"), works: 1 },
             ];
             let t = [100u64, 140, 210, 230, 530];
             for i in 0..ITERS {

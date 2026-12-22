@@ -6706,10 +6706,27 @@ impl State {
         out
     }
 
+    /// Runs `draw`, the host's call for a draw of `vertices` (`None`: indexed,
+    /// or a mesh dispatch) with everything set, as the frame lab has such a
+    /// draw run now (`crate::framelab`): as it is, but in a measuring run.
+    #[inline(always)]
+    fn run(&self, list: &HostList, vertices: Option<u32>, draw: impl FnOnce()) {
+        use crate::framelab::Run;
+        match crate::framelab::runs(vertices) {
+            Run::AsItIs => draw(),
+            Run::NoPixels => {
+                scissors(list, &[RECT::default()]);
+                draw();
+                scissors(list, &self.scissors);
+            }
+            Run::Not => {}
+        }
+    }
+
     /// Runs a mesh dispatch of `x` groups on the host (the title's mesh
     /// programs are one-dimensional).
     pub(crate) fn dispatch_mesh(&mut self, list: &HostList, x: u32) {
-        if self.masked_out() {
+        if self.masked_out() || crate::framelab::leaves_out(None) {
             return;
         }
         // More than 65,535 groups in a dimension is undefined on the host
@@ -6739,7 +6756,7 @@ impl State {
             #[cfg(feature = "diagnostics")]
             let recorded = self.record_before(list, false, || format!("mesh {x}"));
             // SAFETY: an open list7 (inherits ID3D12GraphicsCommandList6) with everything set.
-            unsafe { list.list7.DispatchMesh(x, 1, 1) };
+            self.run(list, None, || unsafe { list.list7.DispatchMesh(x, 1, 1) });
             if crate::mesh_rest::fenced() || crate::mesh_rest::rest_direct() {
                 list.leave_mesh();
             }
@@ -8145,7 +8162,7 @@ impl State {
         first: u32,
         first_instance: u32,
     ) {
-        if self.masked_out() {
+        if self.masked_out() || crate::framelab::leaves_out(Some(vertices)) {
             return;
         }
         #[cfg(feature = "diagnostics")]
@@ -8193,10 +8210,10 @@ impl State {
                 viewports(list, &[viewport]);
             }
             // SAFETY: an open list with everything set.
-            unsafe {
+            self.run(list, Some(count), || unsafe {
                 list.list
                     .DrawInstanced(count, instances, from, first_instance)
-            };
+            });
             if hud.is_some() { scissors(list, &self.scissors); }
             if frontend.is_some() {
                 viewports(list, &self.viewports);
@@ -8421,7 +8438,7 @@ impl State {
         base: i32,
         first_instance: u32,
     ) {
-        if self.masked_out() {
+        if self.masked_out() || crate::framelab::leaves_out(None) {
             return;
         }
         #[cfg(feature = "diagnostics")]
@@ -8453,10 +8470,10 @@ impl State {
                 viewports(list, &[viewport]);
             }
             // SAFETY: an open list with everything set.
-            unsafe {
+            self.run(list, None, || unsafe {
                 list.list
                     .DrawIndexedInstanced(indices, instances, first, base, first_instance)
-            };
+            });
             if hud.is_some() {
                 scissors(list, &self.scissors);
                 viewports(list, &self.viewports);
@@ -8515,6 +8532,11 @@ impl State {
         const MESH: u32 = 10;
         // (done: nothing of it exists)
         if kind != DISPATCH && self.masked_out() {
+            return Prepare::MaskedOut;
+        }
+        // An indirect draw without indices is a pass over the target's tiles.
+        let of_the_world = kind == INDEXED || kind == MESH;
+        if of_the_world && crate::framelab::leaves_out(None) {
             return Prepare::MaskedOut;
         }
         #[cfg(feature = "diagnostics")]
@@ -8711,14 +8733,17 @@ impl State {
                 list.list.SetComputeRoot32BitConstant(*param, 0, *dword);
                 self.sent.forget(true, *param);
             } else {
-                list.list.ExecuteIndirect(
-                    &signature,
-                    max,
-                    &bounded,
-                    at,
-                    counter.as_ref().map(|(s, _)| &s.buffer),
-                    counter.as_ref().map_or(0, |(s, at)| s.offset(*at)),
-                )
+                let execute = || {
+                    list.list.ExecuteIndirect(
+                        &signature,
+                        max,
+                        &bounded,
+                        at,
+                        counter.as_ref().map(|(s, _)| &s.buffer),
+                        counter.as_ref().map_or(0, |(s, at)| s.offset(*at)),
+                    )
+                };
+                if of_the_world { self.run(list, None, execute) } else { execute() }
             }
         };
         if kind == MESH && (crate::mesh_rest::fenced() || crate::mesh_rest::rest_direct()) {

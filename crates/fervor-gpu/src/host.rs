@@ -18588,6 +18588,7 @@ impl Meter {
         self.plots.frame();
         crate::overlay::perf::frame(proxy_chain);
         crate::cardzones::frame();
+        crate::framelab::frame(now);
         let elapsed = now.saturating_duration_since(self.since);
         if elapsed < std::time::Duration::from_secs(1) {
             return;
@@ -18917,7 +18918,9 @@ impl Meter {
                 tracing::info!("{line}");
             }
             crate::list::record_priority_line();
-            crate::cardzones::report();
+            if !crate::framelab::running() {
+                crate::cardzones::report();
+            }
             crate::mesh_rest::line(frames);
             crate::shadow::memory_line();
             crate::shadow::owned_copy_stats_line();

@@ -164,6 +164,8 @@ pub(super) struct Front {
     words: Vec<u64>,
     closed: bool,
     submitted: bool,
+    /// The phase of the title's last written down ([`Self::phase`]).
+    phase: Option<&'static str>,
     /// Blocks [`allocate_upload`] handed out while nothing was recorded (the
     /// list closed): kept until the next reset, as without the deferral.
     unrecorded: Vec<Vec<u8>>,
@@ -198,11 +200,29 @@ impl Front {
         self.put(RESET, &[pipeline as u64]);
     }
 
+    /// With the card's time summed (`crate::cardzones`): writes down the
+    /// phase this thread records, where the words do not say it yet. The
+    /// thread that makes the calls is in no phase of its own. Each stream
+    /// says it anew: another thread may take the next one.
+    #[inline]
+    fn phase(&mut self) {
+        if !crate::cardzones::on() {
+            return;
+        }
+        let phase = crate::cardzones::recorded();
+        if self.words.is_empty() || phase != self.phase {
+            let text = phase.unwrap_or("");
+            self.words.extend_from_slice(&[PHASE | 2 << 16, text.as_ptr() as u64, text.len() as u64]);
+            self.phase = phase;
+        }
+    }
+
     #[inline]
     fn put(&mut self, op: u64, args: &[u64]) {
         if self.closed || self.recording.is_none() {
             return;
         }
+        self.phase();
         self.words.push(op | (args.len() as u64) << 16);
         self.words.extend_from_slice(args);
         if self.words.len() >= chunk() {
@@ -215,6 +235,7 @@ impl Front {
         if self.closed || self.recording.is_none() {
             return;
         }
+        self.phase();
         let at = self.words.len();
         self.words.push(0);
         self.words.extend_from_slice(args);
@@ -458,7 +479,10 @@ impl Recording {
                 (chunk, inner.back as This)
             };
             // (A global table is read under [`reading`], at each draw.)
+            // The phases the stream names are its own, not this thread's.
+            let phase = crate::cardzones::title_records(None);
             let (_calls, closed) = translate(back, &chunk, &self.abandoned);
+            crate::cardzones::title_records(phase);
             let mut inner = held(&self.inner);
             inner.kept.push(chunk);
             self.translated.fetch_add(1, Release);
@@ -868,6 +892,8 @@ const TABLE: u64 = after(17);
 const ROOT_VIEW: u64 = after(18);
 // after(19) .. after(21): UAV clears and discards, recorded where the list has them (not in this line:
 // its list table leaves those methods unimplemented, so they are not written down).
+/// The title's phase from here on ([`Front::phase`]): where its name is, and its length (0: none).
+const PHASE: u64 = after(22);
 
 /// The bytes of `count` things at `items` (none if null).
 fn bytes_of<'a, T>(items: *const T, count: usize) -> &'a [u8] {
@@ -1294,6 +1320,15 @@ fn translate(list: This, stream: &[u64], abandoned: &AtomicBool) -> (u64, bool) 
         calls += 1;
         if calls % 64 == 0 {
             skip = abandoned.load(Acquire);
+        }
+        if op == PHASE {
+            // SAFETY: `Front::phase` wrote the place and length of a
+            // `&'static str`.
+            let text: &'static str = unsafe {
+                std::str::from_utf8_unchecked(std::slice::from_raw_parts(w[0] as *const u8, w[1] as usize))
+            };
+            crate::cardzones::title_records((!text.is_empty()).then_some(text));
+            continue;
         }
         if op == UPLOAD {
             // SAFETY: made by `allocate_upload`, named once.

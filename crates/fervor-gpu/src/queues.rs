@@ -84,7 +84,7 @@ pub(crate) const COMPUTE_TYPE: D3D12_COMMAND_LIST_TYPE = D3D12_COMMAND_LIST_TYPE
 /// The title's queue kind (`D3D12_COMMAND_LIST_TYPE`: 2 compute) as the
 /// host queue its submissions run on.
 pub(crate) fn for_kind(kind: u32) -> usize {
-    if kind == 2 && !one() { COMPUTE } else { GRAPHICS }
+    if kind == 2 && !one() && !crate::framelab::one_queue() { COMPUTE } else { GRAPHICS }
 }
 
 /// `FERVOR_ONE_QUEUE=1`: the title's compute queues' submissions run on
