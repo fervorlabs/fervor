@@ -6,14 +6,18 @@ mod builds;
 mod config;
 mod console;
 mod controls;
+mod crash;
 mod fgpack;
 mod game_settings;
+mod health;
 mod launch;
 mod logs;
 mod look;
 mod mods;
+mod pages;
 mod pc;
 mod prepare;
+mod saves;
 mod setup;
 
 use config::{Console, Cores, DENSITIES, Overlay, RESOLUTIONS, Settings};
@@ -77,18 +81,20 @@ enum Tab {
     Graphics,
     Settings,
     Mods,
+    Saves,
     Setup,
     Builds,
     Console,
     About,
 }
 
-const TABS: [(Tab, &str); 9] = [
+const TABS: [(Tab, &str); 10] = [
     (Tab::Play, "Play"),
     (Tab::PcCheck, "PC check"),
     (Tab::Graphics, "Graphics"),
     (Tab::Settings, "Settings"),
     (Tab::Mods, "Mods"),
+    (Tab::Saves, "Saves"),
     (Tab::Setup, "Setup"),
     (Tab::Builds, "Builds"),
     (Tab::Console, "Console"),
@@ -128,6 +134,8 @@ struct Job {
     status: String,
     release: Option<builds::Release>,
     refresh: bool,
+    /// Something was set in Windows that a restart finishes.
+    restart: bool,
 }
 
 struct App {
@@ -150,6 +158,10 @@ struct App {
     job: Arc<Mutex<Job>>,
     /// This PC as the engine read it; `None` while it is being read.
     pc: Arc<Mutex<Option<Result<pc::Pc, String>>>>,
+    /// What Windows says about the PC's health; `None` while it is read.
+    health: Arc<Mutex<Option<Result<health::Facts, String>>>>,
+    /// Read the PC again when the job running ends.
+    rescan: bool,
     profile: pc::Profile,
     /// Keys of recommended settings the player unticked.
     pc_skip: BTreeSet<&'static str>,
@@ -165,6 +177,9 @@ struct App {
     play_fingerprint: Option<String>,
     shaders: Option<ShaderState>,
     console: ConsoleView,
+    saves_view: pages::SavesView,
+    /// The last run's crash, until the next start.
+    crash: Option<crash::Crash>,
     /// When the page shown was picked, for its fade-in.
     page_at: Instant,
 }
@@ -198,6 +213,8 @@ impl App {
             logo,
             job: Arc::new(Mutex::new(Job::default())),
             pc: Arc::new(Mutex::new(None)),
+            health: Arc::new(Mutex::new(None)),
+            rescan: false,
             profile: pc::Profile::Recommended,
             pc_skip: BTreeSet::new(),
             game_path: None,
@@ -215,6 +232,8 @@ impl App {
                 lines: Vec::new(),
                 read_at: None,
             },
+            saves_view: pages::SavesView::default(),
+            crash: None,
             page_at: Instant::now(),
             root,
         };
@@ -223,7 +242,26 @@ impl App {
         }
         app.refresh();
         app.scan_pc(ctx);
+        app.crash = crash::remembered(&app.root).and_then(|end| app.explain_end(end));
+        app.back_up_daily();
         app
+    }
+
+    /// Makes the day's backup of the saves, if one is due, on a thread of
+    /// its own.
+    fn back_up_daily(&self) {
+        let Some(folder) = saves::folder(self.game_path.as_deref()) else {
+            return;
+        };
+        let (root, job) = (self.root.clone(), Arc::clone(&self.job));
+        std::thread::spawn(move || {
+            if let Err(e) = saves::back_up_daily(&root, &folder)
+                && let Ok(mut j) = job.lock()
+                && !j.running
+            {
+                j.status = format!("Could not back up the saves: {e}");
+            }
+        });
     }
 
     fn refresh(&mut self) {
@@ -234,6 +272,7 @@ impl App {
         self.refresh_mods();
         self.load_game_settings();
         self.shaders = None;
+        self.saves_view.stale = true;
     }
 
     /// Reads this PC with the engine, on a thread of its own.
@@ -254,10 +293,19 @@ impl App {
         let slot = Arc::clone(&self.pc);
         let ctx = ctx.clone();
         let vars = launch::variables(&self.root, &self.settings);
+        if let Ok(mut health) = self.health.lock() {
+            *health = None;
+        }
+        let (health, root) = (Arc::clone(&self.health), self.root.clone());
         std::thread::spawn(move || {
             let result = pc::detect(&engine, game.as_deref(), &vars);
             if let Ok(mut pc) = slot.lock() {
                 *pc = Some(result);
+            }
+            ctx.request_repaint();
+            let facts = health::read(&root, game.as_deref());
+            if let Ok(mut health) = health.lock() {
+                *health = Some(facts);
             }
             ctx.request_repaint();
         });
@@ -396,6 +444,8 @@ impl App {
         let (ready, fingerprint) = (state.ready, state.fingerprint.clone());
         match launch::start(&self.root, &self.settings) {
             Ok(run) => {
+                crash::forget(&self.root);
+                self.crash = None;
                 self.game = Some(run);
                 self.started = Some(Instant::now());
                 self.play_fingerprint = Some(fingerprint);
@@ -463,11 +513,12 @@ impl App {
     /// The page of the tab shown (all but Console, which scrolls itself).
     fn page(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         match self.tab {
-            Tab::Play => self.play_tab(ui),
+            Tab::Play => self.play_tab(ui, ctx),
             Tab::PcCheck => self.pc_tab(ui, ctx),
             Tab::Graphics => self.graphics_tab(ui),
             Tab::Settings => self.settings_tab(ui),
             Tab::Mods => self.mods_tab(ui),
+            Tab::Saves => self.saves_tab(ui, ctx),
             Tab::Setup => self.setup_tab(ui, ctx),
             Tab::Builds => self.builds_tab(ui, ctx),
             Tab::Console => self.console_tab(ui),
@@ -485,6 +536,7 @@ impl App {
             Tab::Mods => self.refresh_mods(),
             Tab::Graphics if self.game_edits.is_empty() => self.load_game_settings(),
             Tab::Console => self.console.read_at = None,
+            Tab::Saves => self.saves_view.stale = true,
             _ => {}
         }
     }
@@ -812,8 +864,9 @@ impl App {
             });
     }
 
-    fn play_tab(&mut self, ui: &mut egui::Ui) {
+    fn play_tab(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         look::title(ui, "Play", "");
+        self.crash_card(ui, ctx);
         let ready = self.ready();
         let running = self.game.is_some();
         let busy = self.engine_busy();
@@ -938,6 +991,7 @@ impl App {
                 if ui.button("Open the Fervor folder").clicked() {
                     let _ = launch::open(&self.root);
                 }
+                self.zip_button(ui, ctx);
             });
         });
     }
@@ -979,7 +1033,7 @@ impl App {
                 }
                 ui.label(RichText::new(times).small().color(WEAK));
                 ui.label(
-                    RichText::new("The game's window shows its menu with the same bar meanwhile. Leave it: it closes by itself.")
+                    RichText::new("Nothing of the game shows meanwhile, and it stops by itself. You can keep using the PC.")
                         .small()
                         .color(WEAK),
                 );
@@ -1147,6 +1201,7 @@ impl App {
         let Some(Ok(pc)) = detected else {
             return;
         };
+        self.health_card(ui, ctx, &pc);
         let rows = pc::rows(
             pc::picks(&pc, self.profile),
             &self.settings,
@@ -1254,7 +1309,7 @@ impl App {
                 }
             });
         });
-        let advice = pc::advice(&pc, self.gpu_pref);
+        let advice = pc::advice(&pc);
         if !advice.is_empty() {
             look::card(ui, |ui| {
                 look::section(ui, "Also");
@@ -2223,6 +2278,7 @@ impl App {
                         .clicked()
                     {
                         let root = self.root.clone();
+                        let saves = saves::folder(self.game_path.as_deref());
                         self.spawn(ctx, "Downloading...", move |status| {
                             let got = builds::download(&root, &release, status)?;
                             let main = got
@@ -2230,9 +2286,10 @@ impl App {
                                 .find(|b| !b.profiling())
                                 .ok_or("the release has no playable build")?;
                             status(format!("Installing {}...", main.name));
+                            let backup = backed_up(&root, saves.as_deref());
                             let done = builds::install(&root, main)?;
                             Ok(format!(
-                                "{} installed.{}",
+                                "{} installed.{backup}{}",
                                 main.name,
                                 if done.launcher_updated {
                                     " The launcher was updated too: close it and open it again."
@@ -2280,9 +2337,11 @@ impl App {
                 });
         });
         if let Some(b) = install {
+            let folder = saves::folder(self.game_path.as_deref());
+            let backup = backed_up(&self.root, folder.as_deref());
             self.note = match builds::install(&self.root, &b) {
                 Ok(done) => format!(
-                    "{} installed.{}",
+                    "{} installed.{backup}{}",
                     b.name,
                     if done.launcher_updated {
                         " The launcher was updated too: close it and open it again."
@@ -2349,7 +2408,16 @@ impl App {
     }
 }
 
-/// This PC in one line: card and memory, processor, system memory.
+/// Backs up the saves before an engine is installed: what to add to the
+/// message. An install does not touch them, so it goes on without a backup.
+fn backed_up(root: &Path, saves: Option<&Path>) -> String {
+    match saves.map(|s| saves::back_up_for_update(root, s)) {
+        Some(Ok(Some(_))) => " Your saves were backed up first.".to_owned(),
+        Some(Err(e)) => format!(" Your saves could not be backed up: {e}."),
+        _ => String::new(),
+    }
+}
+
 fn level_word(level: console::Level) -> &'static str {
     match level {
         console::Level::Plain => "",
@@ -2359,6 +2427,7 @@ fn level_word(level: console::Level) -> &'static str {
     }
 }
 
+/// This PC in one line: card and memory, processor, system memory.
 fn pc_line(pc: &pc::Pc) -> String {
     let mut parts = Vec::new();
     if !pc.gpu.is_empty() {
@@ -2384,8 +2453,8 @@ impl eframe::App for App {
         let ctx = root_ui.ctx().clone();
         let ctx = &ctx;
         if let Some(code) = self.game.as_mut().and_then(launch::Running::poll) {
-            self.game = None;
-            self.started = None;
+            let stopped = self.game.take().is_some_and(|g| g.stopped);
+            let ran = self.started.take().map_or(Duration::ZERO, |t| t.elapsed());
             self.session = logs::last_session(&self.root);
             // A start that built every listed pipeline leaves them ready.
             if let Some(fingerprint) = self.play_fingerprint.take()
@@ -2395,11 +2464,12 @@ impl eframe::App for App {
             }
             self.load_game_settings();
             self.shaders = None;
-            self.note = if code == 0 {
-                "The game closed.".to_owned()
+            self.saves_view.stale = true;
+            if stopped {
+                self.note = "The game was stopped.".to_owned();
             } else {
-                format!("The game ended with code {code}. See logs\\play.log.")
-            };
+                self.game_ended(crash::End { code, ran });
+            }
         }
         if let Some(code) = self.preparing.as_mut().and_then(|p| {
             p.run
@@ -2434,6 +2504,9 @@ impl eframe::App for App {
             .is_ok_and(|mut j| std::mem::take(&mut j.refresh));
         if finished {
             self.refresh();
+            if std::mem::take(&mut self.rescan) {
+                self.scan_pc(ctx);
+            }
         }
         let dropped: Vec<PathBuf> = ctx.input(|i| {
             i.raw
@@ -2523,7 +2596,7 @@ fn main() -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Fervor")
         .with_inner_size([1120.0, 720.0])
-        .with_min_inner_size([1000.0, 540.0])
+        .with_min_inner_size([1040.0, 540.0])
         .with_drag_and_drop(true);
     if let Some(icon) = look::logo() {
         viewport = viewport.with_icon(icon);

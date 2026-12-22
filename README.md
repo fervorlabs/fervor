@@ -110,6 +110,13 @@ Fervor started from gave 20 to 30 fps in the city.
   shaders, which runs the engine's preload run (`FERVOR_PRELOAD=1`) with the
   same variables as Play and shows its progress (`FERVOR_PRELOAD_PROGRESS`), so
   the game starts without building its shaders at the menu.
+- **Saves, crashes and the PC's health in the launcher:** a Saves page with
+  backups (one on days the game was played, one before each update, and by
+  hand), Restore, and saves brought in from another folder; after a crash, what
+  happened in plain words, what to try, and a report without the player's
+  Windows name; and in the PC check, what in Windows makes the game crash or
+  run slow (page file, disk, shader heap, driver, power, controller remappers)
+  with a Fix button where the launcher can put it right.
 - **The launcher's look:** pages as tabs along the top with PLAY at the top
   right, settings as full-width rows (name, what it does, its control on the
   right) with switches, a Console page that shows the game's log as it is

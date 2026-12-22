@@ -19,8 +19,11 @@ shaders, when they need it) stays at the top right on every page.
                 authors for DLSS frame generation (experimental; Fervor does
                 not ship them). MVFG, Fervor's own frame generator (F10), works
                 on any card without them.
-  PC check tab  What this PC is (card, processor, memory, display) and the
-                settings Fervor recommends for it, each with its reason:
+  PC check tab  What this PC is (card, processor, memory, display), what in
+                Windows can make the game crash or run slow (page file, disk
+                space, shader heap, driver, power, programs that get in the
+                way) with a Fix button where Fervor can put it right, and
+                the settings Fervor recommends, each with its reason:
                 Recommended, or More FPS (costly effects turned down). Switch
                 off what to keep, then Apply.
   Graphics tab  The game's own options (the same as F10 in game), to change
@@ -33,7 +36,8 @@ shaders, when they need it) stays at the top right on every page.
                 its shaders at its menu (20 to 30 minutes); Prepare shaders
                 builds them before you play, with a progress bar and
                 nothing of the game on the screen, so the game then starts
-                straight away.
+                straight away. After a crash it says what happened and what
+                to try, with a report to copy or a .zip to share.
   Mods tab      Fervor comes without mods: download the ones you want, then add
                 their files or their .zip here (or drop them on the window).
                 Turn each mod on or off, or all of them at once. If the game
@@ -41,6 +45,11 @@ shaders, when they need it) stays at the top right on every page.
                 generation, windowed); the Play and Mods tabs say so, and
                 "Start normally" skips it. Stopping the game from the
                 launcher is not a crash.
+  Saves tab     Your saves, their backups, and saves from another folder.
+                Fervor makes a backup on days you played and before each
+                update (save-backups\, its newest 10; the ones you make stay).
+                Restore puts one back. Bring in copies the saves of another
+                folder here, and only reads that folder.
   Builds tab    Check for updates, and switch between the builds you have. A
                 profiling build (for measuring where time goes) is only
                 made when one is needed; releases carry the normal build.
@@ -66,6 +75,7 @@ FILES
   mods\                  your mods: .asi and .dll files load at the start
   cache\                 compiled shaders (do not delete: rebuilding is slow)
   data\                  your SAVES and in-game settings (do not delete)
+  save-backups\          backups of your saves (Saves tab)
   logs\play.log          the last session's log
 
 LICENSE

@@ -63,6 +63,8 @@ pub fn engine(root: &Path) -> Option<PathBuf> {
 pub struct Running {
     pub child: Child,
     log: PathBuf,
+    /// Stopped from the launcher: its exit code says nothing.
+    pub stopped: bool,
 }
 
 impl Running {
@@ -94,6 +96,7 @@ impl Running {
             return;
         }
         if self.child.kill().is_ok() {
+            self.stopped = true;
             let _ = self.child.wait();
             let _ = fs::remove_file(crash_marker(root));
         }
@@ -250,7 +253,11 @@ pub fn start(root: &Path, s: &Settings) -> Result<Running, String> {
     let child = play_command(root, s, &log)?
         .spawn()
         .map_err(|e| format!("Could not start the engine: {e}"))?;
-    Ok(Running { child, log })
+    Ok(Running {
+        child,
+        log,
+        stopped: false,
+    })
 }
 
 /// Starts a preload run (`FERVOR_PRELOAD=1`): the game starts as it does to
@@ -266,7 +273,11 @@ pub fn prepare(root: &Path, s: &Settings, progress: &Path) -> Result<Running, St
         .env("FERVOR_PRELOAD_PROGRESS", progress)
         .spawn()
         .map_err(|e| format!("Could not start the engine: {e}"))?;
-    Ok(Running { child, log })
+    Ok(Running {
+        child,
+        log,
+        stopped: false,
+    })
 }
 
 /// Opens a folder (or a file with its Windows handler) in Explorer.
@@ -323,8 +334,14 @@ mod tests {
             safe_mode: true,
             ..Settings::default()
         };
-        assert_eq!(safe(&play_command(&root, &ticked, &log).unwrap()).as_deref(), Some(SAFE_MODE_BOX));
-        assert_eq!(safe(&game_command(&root, &ticked, &log).unwrap()).as_deref(), Some("0"));
+        assert_eq!(
+            safe(&play_command(&root, &ticked, &log).unwrap()).as_deref(),
+            Some(SAFE_MODE_BOX)
+        );
+        assert_eq!(
+            safe(&game_command(&root, &ticked, &log).unwrap()).as_deref(),
+            Some("0")
+        );
         assert_eq!(
             safe(&play_command(&root, &Settings::default(), &log).unwrap()).as_deref(),
             Some("0")
@@ -368,6 +385,7 @@ mod tests {
         let mut ended = Running {
             child: Command::new("true").spawn().unwrap(),
             log: log.clone(),
+            stopped: false,
         };
         let _ = ended.child.wait();
         ended.stop(&root);
@@ -375,6 +393,7 @@ mod tests {
         let mut running = Running {
             child: Command::new("sleep").arg("30").spawn().unwrap(),
             log,
+            stopped: false,
         };
         running.stop(&root);
         assert!(!safe_mode_next(&root));

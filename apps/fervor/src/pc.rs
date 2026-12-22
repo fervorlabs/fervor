@@ -467,8 +467,8 @@ pub fn picks(pc: &Pc, profile: Profile) -> Vec<Pick> {
     out
 }
 
-/// Advice for things the launcher does not set itself.
-pub fn advice(pc: &Pc, gpu_preference_set: bool) -> Vec<String> {
+/// Advice for things the launcher cannot set (`health` has the ones it can).
+pub fn advice(pc: &Pc) -> Vec<String> {
     let mut out = Vec::new();
     if pc.vendor != Vendor::Nvidia {
         out.push(
@@ -483,34 +483,10 @@ pub fn advice(pc: &Pc, gpu_preference_set: bool) -> Vec<String> {
             "Laptop: keep it plugged in and in its performance mode (Lenovo: Performance or Extreme); on battery the card runs much slower."
                 .to_owned(),
         );
-        if !gpu_preference_set {
-            out.push(
-                "Make Windows run Fervor on the NVIDIA card: Setup tab, Set high performance."
-                    .to_owned(),
-            );
-        }
-    }
-    if pc.vendor == Vendor::Nvidia {
-        let wanted = if pc.vram_mb < 11_000 { 1024 } else { 2048 };
-        match pc.heap {
-            Heap::Default => out.push(format!(
-                "The NVIDIA shader heap is at the driver's default: set it to {wanted} MB on the Setup tab (prevents a common crash)."
-            )),
-            Heap::Mb(mb) if mb < 1024 => out.push(format!(
-                "The NVIDIA shader heap is {mb} MB: set it to {wanted} MB on the Setup tab."
-            )),
-            _ => {}
-        }
     }
     if pc.rtx_20_or_30() {
         out.push(
             "DLSS frame generation is for RTX 40 and 50 cards. On this card pick MVFG as the frame generator (F10), or try MFG Unlocker from the Setup tab."
-                .to_owned(),
-        );
-    }
-    if pc.rtx_40_or_50() && pc.gpu_scheduling == Some(false) {
-        out.push(
-            "Hardware-accelerated GPU scheduling is off in Windows: DLSS frame generation needs it. Turn it on (Settings > System > Display > Graphics > Change default graphics settings), then restart the PC."
                 .to_owned(),
         );
     }
@@ -771,28 +747,15 @@ settings\tC:\\Fervor\\data\\7952987A\\settings.ini\n";
     }
 
     #[test]
-    fn advice_names_what_the_launcher_does_not_set() {
+    fn advice_depends_on_the_card() {
         let mut pc = parse(LAPTOP);
-        let a = advice(&pc, false);
-        assert!(a.iter().any(|t| t.contains("plugged in")));
-        assert!(a.iter().any(|t| t.contains("Set high performance")));
-        assert!(!a.iter().any(|t| t.contains("shader heap")));
-        assert!(!a.iter().any(|t| t.contains("GPU scheduling")));
-        pc.heap = Heap::Default;
-        assert!(advice(&pc, true).iter().any(|t| t.contains("1024 MB")));
-        pc.gpu_scheduling = Some(false);
-        assert!(
-            advice(&pc, true)
-                .iter()
-                .any(|t| t.contains("GPU scheduling is off"))
-        );
-        assert!(!advice(&pc, true).iter().any(|t| t.contains("MVFG")));
-        // Frame generation is not on older cards, so the setting does not matter there.
+        assert!(advice(&pc).iter().any(|t| t.contains("plugged in")));
+        assert!(!advice(&pc).iter().any(|t| t.contains("MVFG")));
         pc.gpu = "NVIDIA GeForce RTX 3060".to_owned();
-        let older = advice(&pc, true);
-        assert!(!older.iter().any(|t| t.contains("GPU scheduling")));
-        assert!(older.iter().any(|t| t.contains("MVFG")));
+        assert!(advice(&pc).iter().any(|t| t.contains("MVFG")));
         pc.gpu = "NVIDIA GeForce GTX 1660".to_owned();
-        assert!(!advice(&pc, true).iter().any(|t| t.contains("MVFG")));
+        let old = advice(&pc);
+        assert!(!old.iter().any(|t| t.contains("MVFG")));
+        assert!(old.iter().any(|t| t.contains("no ray tracing")));
     }
 }
