@@ -196,6 +196,12 @@ impl App {
                 );
             },
         );
+        rows.row(
+            ui,
+            "Even frame pacing",
+            "Spaces frames evenly after a slow one, so motion judders less, most of all with frame generation. It does not raise the frame rate. New: not measured yet.",
+            |ui| look::switch(ui, &mut s.even_pacing),
+        );
         let custom_budget = &mut self.custom_budget;
         rows.row(
             ui,

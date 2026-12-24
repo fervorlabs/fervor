@@ -48,6 +48,9 @@ pub struct Settings {
     pub resolution: Option<String>,
     pub cores: Cores,
     pub hdr: bool,
+    /// Even frame pacing (`FERVOR_EVEN_PACING`): a frame never begins early to
+    /// catch up after a late one.
+    pub even_pacing: bool,
     /// `None`: the game's own setting (F10). Else the people the game
     /// spawns, in percent of its own number (0 to 150).
     pub crowd: Option<u32>,
@@ -77,6 +80,7 @@ impl Default for Settings {
             resolution: None,
             cores: Cores::Performance,
             hdr: false,
+            even_pacing: false,
             crowd: None,
             traffic: None,
             discord: true,
@@ -233,6 +237,7 @@ fn apply(s: &mut Settings, key: &str, v: &str) {
             }
         }
         "hdr" => s.hdr = on(v),
+        "even_pacing" => s.even_pacing = on(v),
         "crowd_density" => s.crowd = density_of(v),
         "traffic_density" => s.traffic = density_of(v),
         "discord" => s.discord = on(v),
@@ -298,6 +303,7 @@ pub fn render(s: &Settings) -> String {
             }
         ),
         format!("hdr = {}", u8::from(s.hdr)),
+        format!("even_pacing = {}", u8::from(s.even_pacing)),
         format!(
             "crowd_density = {}",
             s.crowd
@@ -346,6 +352,7 @@ pub fn engine_env(s: &Settings) -> Vec<(&'static str, Option<String>)> {
             },
         ),
         ("FERVOR_HDR", s.hdr.then(|| "1".to_owned())),
+        ("FERVOR_EVEN_PACING", s.even_pacing.then(|| "1".to_owned())),
         (
             "FERVOR_CROWD_DENSITY",
             s.crowd.map(|n| format!("{:.2}", f64::from(n) / 100.0)),
@@ -393,6 +400,7 @@ mod tests {
             resolution: Some("936p".into()),
             cores: Cores::All,
             hdr: true,
+            even_pacing: true,
             crowd: Some(65),
             traffic: Some(50),
             discord: false,

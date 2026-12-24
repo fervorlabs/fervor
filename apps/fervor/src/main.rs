@@ -995,6 +995,9 @@ impl App {
                     ui.label("No session yet.");
                 }
             }
+            if let Some(card) = self.session.as_ref().and_then(|s| s.card) {
+                card_memory_bar(ui, card);
+            }
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 if ui.button("Open the logs folder").clicked() {
@@ -1233,6 +1236,11 @@ impl App {
                         pc::Profile::MoreFps,
                         "More FPS",
                         "costly effects turned down",
+                    ),
+                    (
+                        pc::Profile::Smooth60,
+                        "60 FPS",
+                        "More FPS and frame generation",
                     ),
                 ] {
                     let selected = self.profile == profile;
@@ -2220,6 +2228,44 @@ impl App {
             RichText::new(format!("Fervor folder: {}", self.root.display()))
                 .small()
                 .color(WEAK),
+        );
+    }
+}
+
+/// The last session's peak of card memory against what Windows let the game
+/// have, with what to do when it was nearly all of it.
+fn card_memory_bar(ui: &mut egui::Ui, card: logs::CardMemory) {
+    /// From here on the engine thins textures to stay within the budget.
+    const FULL: f32 = 0.92;
+    let share = card.share();
+    let color = if share >= FULL { WARN } else { GOOD };
+    let gb = |mb: u64| mb as f64 / 1024.0;
+    ui.add_space(10.0);
+    ui.horizontal(|ui| {
+        look::key(ui, "Card memory at its peak");
+        ui.label(
+            RichText::new(format!("{:.1} of {:.1} GB", gb(card.used), gb(card.budget)))
+                .color(color),
+        );
+    });
+    let (rect, _) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 8.0), egui::Sense::hover());
+    ui.painter()
+        .rect_filled(rect, 4.0, egui::Color32::from_rgb(0x0a, 0x0b, 0x0d));
+    let mut used = rect;
+    used.set_width(rect.width() * share.clamp(0.0, 1.0));
+    ui.painter().rect_filled(used, 4.0, color);
+    if share >= FULL {
+        ui.label(
+            RichText::new(
+                if share > 1.0 {
+                    "Over what Windows gave the game: the rest went to the PC's slower memory, which costs frames. A smaller upscaler mode or texture detail one level down frees memory (Graphics tab)."
+                } else {
+                    "Nearly full: textures may turn blurry and the frame rate may drop. A smaller upscaler mode or texture detail one level down frees memory (Graphics tab)."
+                },
+            )
+            .small()
+            .color(WEAK),
         );
     }
 }

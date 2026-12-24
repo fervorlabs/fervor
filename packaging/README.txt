@@ -24,7 +24,8 @@ shaders, when they need it) stays at the top right on every page.
                 space, shader heap, driver, power, programs that get in the
                 way) with a Fix button where Fervor can put it right, and
                 the settings Fervor recommends, each with its reason:
-                Recommended, or More FPS (costly effects turned down). Switch
+                Recommended, More FPS (costly effects turned down), or 60 FPS
+                (More FPS with DLSS frame generation, RTX 40 and 50). Switch
                 off what to keep, then Apply.
   Graphics tab  The game's own options (the same as F10 in game), to change
                 before starting it.

@@ -200,6 +200,9 @@ pub enum Profile {
     Recommended,
     /// The recommended settings with the costly effects turned down.
     MoreFps,
+    /// [`Profile::MoreFps`] with frame generation, for 60 shown frames a
+    /// second from about 30 the game makes.
+    Smooth60,
 }
 
 /// Where a recommended setting is kept.
@@ -264,6 +267,8 @@ const SERIES_S_POOL_MB: u32 = 3977;
 const SERIES_X_POOL_MB: u32 = 6236;
 
 const WHY_EFFECTS: &str = "Fervor test runs on an RTX 5070 Laptop: with these effects lowered the city ran at about 34 fps where the defaults gave 28 to 30. Lighting and global illumination stay at their default, since low ones flicker on NVIDIA cards.";
+
+const WHY_SMOOTH: &str = "The card makes one frame between every two of the game's, so about 30 real frames show as about 60. Controls still answer at the real rate. On 8 GB cards it takes memory and can lower the real rate: compare both.";
 
 /// The costly effects the More FPS set turns down, with the values Fervor's
 /// test runs used.
@@ -379,7 +384,12 @@ pub fn picks(pc: &Pc, profile: Profile) -> Vec<Pick> {
         ));
     }
     if known {
-        let (mode, why) = if gb >= 7_000 {
+        let (mode, why) = if profile == Profile::Smooth60 && gb >= 5_500 {
+            (
+                "quality",
+                "A smaller render size than Ultra Quality leaves card memory for frame generation.",
+            )
+        } else if gb >= 7_000 {
             (
                 "ultra quality",
                 "Fervor test runs: lower modes blur the streamed textures and gain little, because most of each frame's time does not shrink with the render size.",
@@ -414,7 +424,20 @@ pub fn picks(pc: &Pc, profile: Profile) -> Vec<Pick> {
         };
         out.push(game("texture_detail", "Texture detail", detail, why));
     }
-    if pc.rtx_40_or_50() && gb >= 11_000 {
+    if profile == Profile::Smooth60 && pc.rtx_40_or_50() {
+        out.push(game(
+            "frame_generation",
+            "Frame generation",
+            "2x",
+            WHY_SMOOTH,
+        ));
+        out.push(launcher(
+            "even_pacing",
+            "Even frame pacing",
+            "on",
+            "Frame generation shows uneven frames as judder; even pacing spaces them. Not measured yet.",
+        ));
+    } else if pc.rtx_40_or_50() && gb >= 11_000 {
         out.push(game(
             "frame_generation",
             "Frame generation",
@@ -445,7 +468,7 @@ pub fn picks(pc: &Pc, profile: Profile) -> Vec<Pick> {
             });
         }
     }
-    if profile == Profile::MoreFps {
+    if profile != Profile::Recommended {
         out.push(launcher(
             "crowd",
             "Crowd density",
@@ -522,6 +545,7 @@ pub fn launcher_value(s: &Settings, key: &str) -> String {
             Cores::All => "all".to_owned(),
             Cores::Console => "console".to_owned(),
         },
+        "even_pacing" => if s.even_pacing { "on" } else { "off" }.to_owned(),
         "crowd" => s
             .crowd
             .map_or_else(|| "game".to_owned(), |n| format!("{n}%")),
@@ -557,6 +581,7 @@ pub fn apply_launcher(s: &mut Settings, key: &str, value: &str) {
                 _ => Cores::Performance,
             }
         }
+        "even_pacing" => s.even_pacing = value == "on",
         "crowd" => s.crowd = percent(value),
         "traffic" => s.traffic = percent(value),
         _ => {}
@@ -691,6 +716,32 @@ settings\tC:\\Fervor\\data\\7952987A\\settings.ini\n";
             && x.key != "volumetrics_lighting_quality"
             && x.key != "water_lighting_quality"
             && x.value == "low"));
+    }
+
+    #[test]
+    fn the_60_fps_set_adds_frame_generation_where_the_card_has_it() {
+        let pc = parse(LAPTOP);
+        let p = picks(&pc, Profile::Smooth60);
+        assert_eq!(find(&p, "frame_generation"), "2x");
+        assert_eq!(find(&p, "upscaler_mode"), "quality");
+        assert_eq!(find(&p, "motion_blur"), "off");
+        assert_eq!(find(&p, "even_pacing"), "on");
+        let mut s = Settings::default();
+        assert_eq!(launcher_value(&s, "even_pacing"), "off");
+        apply_launcher(&mut s, "even_pacing", "on");
+        assert!(s.even_pacing);
+        assert_eq!(launcher_value(&s, "even_pacing"), "on");
+        // One pick a setting: a second one would undo the first.
+        for (i, a) in p.iter().enumerate() {
+            assert!(!p[i + 1..].iter().any(|b| b.key == a.key), "{}", a.key);
+        }
+        let older = Pc {
+            gpu: "NVIDIA GeForce RTX 3070".to_owned(),
+            ..pc
+        };
+        let p = picks(&older, Profile::Smooth60);
+        assert_eq!(find(&p, "frame_generation"), "off");
+        assert!(!p.iter().any(|x| x.key == "even_pacing"));
     }
 
     #[test]
